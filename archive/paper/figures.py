@@ -21,10 +21,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
-OUT = ROOT / "paper" / "figures"
-sys.path.insert(0, str(ROOT / "harness"))
+ROOT = Path(__file__).resolve().parents[2]
+RESULTS = ROOT / "archive" / "results"
+OUT = Path(__file__).resolve().parent / "figures"
+sys.path.insert(0, str(ROOT / "analysis"))
 from analyze import percentile  # noqa: E402
 
 SERVERS = ["quic-go", "aioquic", "quiche", "s2n-quic"]

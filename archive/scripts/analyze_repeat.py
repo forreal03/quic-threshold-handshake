@@ -18,9 +18,12 @@ import csv
 import json
 import math
 import statistics
+import sys
 from pathlib import Path
 
-from analyze import percentile, read_lines
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
 
 # Two-sided 95% quantiles of Student's t by degrees of freedom.
 T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}

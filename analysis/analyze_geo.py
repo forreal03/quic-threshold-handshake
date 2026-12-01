@@ -23,8 +23,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-import geo_quiet
-import placement
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+import geo_quiet  # noqa: E402
+import placement  # noqa: E402
 from analyze import percentile, read_lines
 
 DEFAULT_CSV = Path(__file__).resolve().parent.parent / "data" / "geo" / "rtt_azure.csv"
@@ -534,7 +535,7 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
     out = ["# 다지역 배치 실험 결과", "",
            "결과 폴더: " + ", ".join(f"`{f.name}`" for f in folders) + " (측정 서버의 결과 폴더 아래)", "",
            f"조건 {len(rows)}개 중 {done}개를 측정했다." + (" 나머지는 아직 측정하지 않았다." if done < len(rows) else ""), "",
-           "측정값은 연결 시간(ms)이다. 계산 예측값은 `harness/placement.py`의 모델이다. 둘을 섞지 않았다.", "",
+           "측정값은 연결 시간(ms)이다. 계산 예측값은 `analysis/placement.py`의 모델이다. 둘을 섞지 않았다.", "",
            "## 구성별 평균과 최댓값", "",
            "평균과 최댓값은 사용자 위치별 중앙값에서 구했다. 판정은 사용자 위치가 모두 측정된 구성에만 한다.", ""]
     body = []

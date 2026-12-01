@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds every program of the local measurement setup into one directory.
 #
-#   local/build.sh            builds what changed
-#   QTH_ROOT=... QTH_BIN=...  moves the build tree and the result directory
+#   experiments/local/build.sh   builds what changed
+#   QTH_ROOT=... QTH_BIN=...     moves the build tree and the result directory
 #
-# What it builds follows harness/docker/*.Dockerfile:
+# What it builds follows src/docker/*.Dockerfile:
 #   Go (go.Dockerfile, CGO off)   qth-client qth-server-quicgo qth-dealer qth-signer
 #                                 qth-signbench qth-coordd, and qth-netproxy
 #   Rust (quiche.Dockerfile)      qth-server-quiche
@@ -13,9 +13,11 @@
 # All build output, caches and the virtual environment live under QTH_ROOT.
 set -euo pipefail
 
-HARNESS=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+LOCAL=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# The sources: the Go module, the servers and clients, and the Dockerfiles.
+SRC=$(cd "$LOCAL/../../src" && pwd)
 # shellcheck source=env.sh
-source "$HARNESS/local/env.sh"
+source "$LOCAL/env.sh"
 BIN=${QTH_BIN:-$QTH_ROOT/bin}
 VENV=${QTH_AIOQUIC_VENV:-$QTH_TOOLS/venvs/qth-aioquic}
 export PIP_CACHE_DIR=$QTH_ROOT/cache/pip
@@ -34,7 +36,7 @@ install_if_changed() {
 }
 
 echo "Go programs"
-cd "$HARNESS"
+cd "$SRC"
 for name in client server-quicgo dealer signer signbench coordd netproxy; do
 	CGO_ENABLED=0 go build -o "$TMPDIR/qth-$name" "./cmd/$name"
 	install_if_changed "$TMPDIR/qth-$name" "$BIN/qth-$name"
@@ -61,7 +63,7 @@ install_if_changed "$CARGO_TARGET_DIR/release/qth-server-s2n" "$BIN/qth-server-s
 install_if_changed "$CARGO_TARGET_DIR/release/qth-client-s2n" "$BIN/qth-client-s2n"
 
 echo "aioquic"
-want=$(sed -n 's/.*aioquic==\([0-9.]*\).*/\1/p' "$HARNESS/docker/aioquic.Dockerfile")
+want=$(sed -n 's/.*aioquic==\([0-9.]*\).*/\1/p' "$SRC/docker/aioquic.Dockerfile")
 have=$("$VENV/bin/python" -c 'import aioquic; print(aioquic.__version__)' 2>/dev/null || true)
 if [ "$have" != "$want" ]; then
 	rm -rf "$VENV"
@@ -79,12 +81,12 @@ if [ "$have" != "$want" ]; then
 	fi
 fi
 echo "  aioquic $("$VENV/bin/python" -c 'import aioquic; print(aioquic.__version__)') on $("$VENV/bin/python" --version)"
-install_if_changed "$HARNESS/servers/aioquic/server.py" "$BIN/qth-aioquic-server.py"
+install_if_changed "$SRC/servers/aioquic/server.py" "$BIN/qth-aioquic-server.py"
 cat >"$TMPDIR/qth-server-aioquic" <<WRAP
 #!/bin/sh
 exec "$VENV/bin/python" "$BIN/qth-aioquic-server.py" "\$@"
 WRAP
 install_if_changed "$TMPDIR/qth-server-aioquic" "$BIN/qth-server-aioquic"
-install_if_changed "$HARNESS/docker/serve-with-coordd" "$BIN/serve-with-coordd"
+install_if_changed "$SRC/docker/serve-with-coordd" "$BIN/serve-with-coordd"
 
 echo "done: $(ls "$BIN" | tr '\n' ' ')"

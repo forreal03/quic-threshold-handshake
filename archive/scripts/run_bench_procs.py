@@ -42,7 +42,9 @@ import sys
 import time
 from pathlib import Path
 
-from run_procs import SIGNER_PORT, ensure_keys, parse_delays, spawn, wait_ready
+# run_procs.py는 저장소의 experiments/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments"))
+from run_procs import SIGNER_PORT, ensure_keys, parse_delays, spawn, wait_ready  # noqa: E402
 
 SUSTAIN_GROWTH_MS = 50.0
 EDGE_SECONDS = 2

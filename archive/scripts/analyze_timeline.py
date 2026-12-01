@@ -12,9 +12,12 @@ does not complete counts with the time it took to fail.
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
-from analyze import percentile, read_lines
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
 
 WINDOWS = [("before", float("-inf"), 0.0), ("0-5s", 0.0, 5.0), ("5-10s", 5.0, 10.0), ("after10s", 10.0, float("inf"))]
 

@@ -8,7 +8,7 @@ import (
 	"log"
 	"net"
 
-	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/coordd"
+	"github.com/FMsongX2/quic-threshold-handshake/src/internal/coordd"
 )
 
 func main() {

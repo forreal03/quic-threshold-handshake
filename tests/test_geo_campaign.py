@@ -9,8 +9,9 @@ import unittest
 from argparse import Namespace
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HARNESS))
+REPO = Path(__file__).resolve().parent.parent
+EXPERIMENTS = REPO / "experiments"
+sys.path[:0] = [str(EXPERIMENTS), str(REPO / "analysis")]
 
 import geo_campaign  # noqa: E402
 import placement  # noqa: E402
@@ -52,7 +53,7 @@ class Plan(unittest.TestCase):
 
     def test_plain_uses_run_py_with_l_plus_distance(self):
         job = self.find(self.jobs(), "plain", "Southeast Asia")
-        self.assertIn("harness/run.py", job.argv)
+        self.assertIn("experiments/run.py", job.argv)
         self.assertEqual(option(job.argv, "--rtts"), "242.5")
         self.assertEqual(option(job.argv, "--delays"), "0")
         self.assertEqual(option(job.argv, "--servers"), "quic-go")
@@ -65,7 +66,7 @@ class Plan(unittest.TestCase):
     def test_near_uses_run_sign_with_key_distance(self):
         jobs = self.jobs()
         far = self.find(jobs, "near", "Southeast Asia")
-        self.assertIn("harness/run_sign.py", far.argv)
+        self.assertIn("experiments/run_sign.py", far.argv)
         self.assertEqual(option(far.argv, "--configs"), "plain-ed25519:1:1,plain-rsa:1:1")
         self.assertEqual(option(far.argv, "--rtts"), "222.5")
         self.assertEqual(option(far.argv, "--client-rtt"), "20")
@@ -221,9 +222,9 @@ class LocalRunner(unittest.TestCase):
     def test_commands_use_run_local(self):
         for job in self.jobs():
             if job.config in ("plain", "replicated"):
-                self.assertEqual(job.argv[1:3], ["harness/run_local.py", "inject"])
+                self.assertEqual(job.argv[1:3], ["experiments/run_local.py", "inject"])
             else:
-                self.assertEqual(job.argv[1:4], ["harness/run_local.py", "sign", "handshake"])
+                self.assertEqual(job.argv[1:4], ["experiments/run_local.py", "sign", "handshake"])
 
     def test_cpu_options_only_when_given(self):
         for job in self.jobs(locations="East US"):
@@ -370,13 +371,13 @@ class Cli(unittest.TestCase):
     def test_dry_run_prints_commands_and_writes_predictions(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run(
-                [sys.executable, str(HARNESS / "geo_campaign.py"), "E1", "--dry-run", "--out", tmp, "--impls", "quic-go",
+                [sys.executable, str(EXPERIMENTS / "geo_campaign.py"), "E1", "--dry-run", "--out", tmp, "--impls", "quic-go",
                  "--locations", "Japan East"],
                 capture_output=True, text=True, check=True,
             )
             lines = [l for l in result.stdout.splitlines() if not l.startswith("#")]
             self.assertEqual(len(lines), 4)
-            self.assertTrue(all(l.startswith("python3 harness/run") for l in lines))
+            self.assertTrue(all(l.startswith("python3 experiments/run") for l in lines))
             with (Path(tmp) / "E1" / "predictions.csv").open() as f:
                 rows = list(csv.DictReader(f))
             self.assertEqual(len(rows), 6)

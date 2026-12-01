@@ -18,11 +18,14 @@ smaller factors sustained too.
 import argparse
 import json
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-from analyze import percentile, read_lines
-from analyze_repeat import table, write_csv
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
+from analyze_repeat import table, write_csv  # noqa: E402
 
 SUSTAIN_GROWTH_MS = 50.0
 EDGE_SECONDS = 2

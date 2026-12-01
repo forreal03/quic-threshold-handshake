@@ -8,7 +8,7 @@
 set -u
 ROOT=${1:?results root}
 D="$ROOT/2026-11-18-phase3/handshake"
-sign() { python3 harness/run_sign.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
 
 echo "== stage verify $(date +%T)"
 # Region-safe placement (2, 2, 1 signers per region).

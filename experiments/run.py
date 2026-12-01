@@ -15,7 +15,9 @@ import sys
 import time
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent
+EXPERIMENTS = Path(__file__).resolve().parent
+# src/ holds the Dockerfiles and is the build context of every image.
+SRC = EXPERIMENTS.parent / "src"
 NETWORK = "qth-net"
 SUBNET = "10.89.0.0/24"
 SERVER_IP = "10.89.0.10"
@@ -77,7 +79,7 @@ def build_images(servers: list[str], client: str = "quic-go") -> dict[str, str]:
     wanted = {CLIENT_IMAGE: "go.Dockerfile", CLIENTS[client][0]: CLIENTS[client][1]}
     wanted |= {SERVERS[name][0]: SERVERS[name][1] for name in servers}
     for image, dockerfile in wanted.items():
-        sh("docker", "build", "-q", "-t", image, "-f", str(HARNESS / "docker" / dockerfile), str(HARNESS))
+        sh("docker", "build", "-q", "-t", image, "-f", str(SRC / "docker" / dockerfile), str(SRC))
     return {image: sh("docker", "image", "inspect", "-f", "{{.Id}}", image, capture=True).strip() for image in wanted}
 
 
@@ -174,7 +176,7 @@ def main() -> None:
     parser.add_argument("--client", default="quic-go", choices=sorted(CLIENTS))
     parser.add_argument("--server-cpus", default="4,5")
     parser.add_argument("--client-cpus", default="6,7")
-    parser.add_argument("--certs", type=Path, default=HARNESS / "certs")
+    parser.add_argument("--certs", type=Path, default=EXPERIMENTS / "certs")
     args = parser.parse_args()
     args.certs = args.certs.resolve()
     out = args.out.resolve()

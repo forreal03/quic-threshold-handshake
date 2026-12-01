@@ -10,9 +10,12 @@ delay into signer compute on the critical path, the rest of the round time
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
-from analyze import percentile, read_lines
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
 
 MS = 1e6
 

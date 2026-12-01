@@ -18,9 +18,12 @@ sense for a cell with one connection per signer.
 import argparse
 import datetime
 import json
+import sys
 from pathlib import Path
 
-from analyze import percentile, read_lines
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
 
 PACKET = 1280
 # A sign request is longer than this; a ping or a commitment request is not.

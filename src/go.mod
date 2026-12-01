@@ -1,4 +1,4 @@
-module github.com/FMsongX2/quic-threshold-handshake/harness
+module github.com/FMsongX2/quic-threshold-handshake/src
 
 go 1.26.3
 

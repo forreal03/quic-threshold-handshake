@@ -12,8 +12,8 @@ STAGES=${*:-impl-signer impl-client-loss p1-s2n client-s2n}
 D="$ROOT/2026-11-18"
 BIG_CLIENT=6,7,14,15
 SERVERS="quic-go quic-go-coordd aioquic quiche s2n-quic"
-sign() { python3 harness/run_sign.py "$@"; }
-inject() { python3 harness/run.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
+inject() { python3 experiments/run.py "$@"; }
 
 for stage in $STAGES; do
   echo "== stage $stage $(date +%T)"

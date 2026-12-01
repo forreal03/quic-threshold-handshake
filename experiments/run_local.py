@@ -2,7 +2,7 @@
 """Runs the measurements of run.py and run_sign.py as plain processes.
 
 For hosts without Docker, root rights or tc netem. Every program is a
-prebuilt binary (local/build.sh) pinned to CPUs with taskset. They talk over
+prebuilt binary (experiments/local/build.sh) pinned to CPUs with taskset. They talk over
 loopback. Delay and loss come from qth-netproxy, a relay that holds every
 packet for its delay and drops some of them. The options and the result
 directories are those of the two Docker runners, so a command changes only
@@ -56,7 +56,6 @@ from run_sign import (
     parse_rtts,
 )
 
-HARNESS = Path(__file__).resolve().parent
 ROOT = Path(os.environ.get("QTH_ROOT", "/mnt/data8tb/jypark/qth"))
 BIN = Path(os.environ.get("QTH_BIN", ROOT / "bin"))
 HOST = "127.0.0.1"
@@ -80,7 +79,7 @@ INJECT_SERVERS = {
     "s2n-quic": ("qth-server-s2n", "--", "--sign-delay-ms"),
 }
 # Servers that cannot hold a certificate key of this kind in local key mode
-# (checked on 2026-12-01 with the sources in harness/servers).
+# (checked on 2026-12-01 with the sources in src/servers).
 UNSUPPORTED_CERTS = {
     ("aioquic", "ed25519"): "server.py accepts only EC private keys",
     ("aioquic", "rsa"): "server.py accepts only EC private keys",
@@ -284,7 +283,7 @@ def sha256(path: Path) -> str:
 def require_binaries(names: list[str]) -> None:
     missing = [n for n in names if not (BIN / n).exists()]
     if missing:
-        raise SystemExit(f"missing in {BIN}: {', '.join(missing)}; run harness/local/build.sh")
+        raise SystemExit(f"missing in {BIN}: {', '.join(missing)}; run experiments/local/build.sh")
 
 
 def write_run_record(out: Path, programs: list[str]) -> None:

@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HARNESS))
-sys.path.insert(0, str(HARNESS / "tests"))
+REPO = Path(__file__).resolve().parent.parent
+EXPERIMENTS, ANALYSIS = REPO / "experiments", REPO / "analysis"
+sys.path[:0] = [str(EXPERIMENTS), str(ANALYSIS), str(REPO / "tests")]
 
 import analyze_geo  # noqa: E402
 import geo_campaign  # noqa: E402
@@ -369,7 +369,7 @@ class E5Rows(Fixture):
 
     def test_cli_report_has_e5_and_group_rows(self):
         folder, _ = self.e5(None)
-        result = subprocess.run([sys.executable, str(HARNESS / "analyze_geo.py"), str(folder)], capture_output=True,
+        result = subprocess.run([sys.executable, str(ANALYSIS / "analyze_geo.py"), str(folder)], capture_output=True,
                                 text=True, check=True)
         self.assertIn("## E5", result.stdout)
         self.assertIn("멈춘 뒤", result.stdout)
@@ -379,7 +379,7 @@ class Cli(Fixture):
     def test_cli_writes_table_and_report(self):
         folder = self.make("E1", {("plain", "p256"): 0.5, ("split", "frost-pre"): 1.0, ("split", "rsa"): 1.0}, locations="East US",
                            configs="plain,split")
-        result = subprocess.run([sys.executable, str(HARNESS / "analyze_geo.py"), str(folder)], capture_output=True, text=True,
+        result = subprocess.run([sys.executable, str(ANALYSIS / "analyze_geo.py"), str(folder)], capture_output=True, text=True,
                                 check=True)
         self.assertIn("# 다지역 배치 실험 결과", result.stdout)
         with (folder / "table.csv").open(newline="") as f:
@@ -389,7 +389,7 @@ class Cli(Fixture):
         self.assertTrue((folder / "report.md").exists())
 
     def test_cli_rejects_folder_without_predictions(self):
-        result = subprocess.run([sys.executable, str(HARNESS / "analyze_geo.py"), str(self.out)], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, str(ANALYSIS / "analyze_geo.py"), str(self.out)], capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
 
 

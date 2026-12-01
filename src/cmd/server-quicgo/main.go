@@ -19,7 +19,7 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/qlog"
 
-	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/coordd"
+	"github.com/FMsongX2/quic-threshold-handshake/src/internal/coordd"
 )
 
 type delayedSigner struct {

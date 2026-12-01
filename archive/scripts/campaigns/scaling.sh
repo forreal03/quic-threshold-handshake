@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measurements of 2026-11-30 on what key splitting costs in signer CPU time
-# and on how a signer scales (harness/run_bench_procs.py).
+# and on how a signer scales (archive/scripts/run_bench_procs.py).
 #
 # base     signature rate one signer sustains: a signer that holds the whole
 #          key, a threshold RSA signer with 1, 2 and 4 CPUs, and a FROST
@@ -17,7 +17,7 @@
 #          processes, and the fastest policy with two coordinator processes.
 #
 # usage: scaling.sh BIN_DIR RESULTS_ROOT KEYS_DIR COMMIT [RUN ...]
-# Run from the directory that holds harness/. A run is named runN; N seeds
+# Run from the repository root. A run is named runN; N seeds
 # the first rate of every search, so that runs probe different rates. Cells
 # that already have a meta.json are skipped, so the script can be restarted.
 #
@@ -41,7 +41,7 @@ REGIONS="--config frost:3:5:pre --delays 5/5/20/20/80 --commit-pool 4096 --commi
 
 for run in $RUNS; do
   D="$ROOT/2026-11-30-signer-scaling/$run"
-  bench() { python3 harness/run_bench_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT"; }
+  bench() { python3 archive/scripts/run_bench_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT"; }
   limit() { bench limit "$@" --seed "${run#run}" --tolerance 0.04; }
 
   echo "== $run base $(date +%T)"

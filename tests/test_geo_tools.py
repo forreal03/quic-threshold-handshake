@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HARNESS))
-sys.path.insert(0, str(HARNESS / "tests"))
+REPO = Path(__file__).resolve().parent.parent
+EXPERIMENTS, ANALYSIS = REPO / "experiments", REPO / "analysis"
+sys.path[:0] = [str(EXPERIMENTS), str(ANALYSIS), str(REPO / "tests")]
 
 import analyze_geo  # noqa: E402
 import compare_envs  # noqa: E402
@@ -115,7 +115,7 @@ class Export(unittest.TestCase):
             (cell / "netproxy" / "client.json").write_text("{}")
             (src / "table.csv").write_text("a\n")
             dest = Path(tmp) / "repo"
-            out = subprocess.run([sys.executable, str(HARNESS / "export_geo.py"), str(src), str(dest)], capture_output=True,
+            out = subprocess.run([sys.executable, str(EXPERIMENTS / "export_geo.py"), str(src), str(dest)], capture_output=True,
                                  text=True, check=True).stdout
             self.assertIn("with data: True", out)
             copied = {p.name for p in (dest / "E9").rglob("*") if p.is_file()}
@@ -129,7 +129,7 @@ class Export(unittest.TestCase):
             (cell / "meta.json").write_text("{}")
             (cell / "client.jsonl.gz").write_bytes(b"0" * 2_000_000)
             dest = Path(tmp) / "repo"
-            out = subprocess.run([sys.executable, str(HARNESS / "export_geo.py"), str(src), str(dest), "--max-mb", "1"],
+            out = subprocess.run([sys.executable, str(EXPERIMENTS / "export_geo.py"), str(src), str(dest), "--max-mb", "1"],
                                  capture_output=True, text=True, check=True).stdout
             self.assertIn("with data: False", out)
             self.assertFalse((dest / "E9" / "c" / "client.jsonl.gz").exists())

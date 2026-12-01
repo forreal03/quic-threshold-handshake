@@ -18,7 +18,7 @@ RUNS=${*:-run1 run2}
 for run in $RUNS; do
   D="$ROOT/2026-11-29-signer-load/$run"
   fine() {
-    python3 harness/run_procs.py sweep "$@" --stage fine --mu 100 --delays 5 --bin "$BIN" --out "$D" --keys "$KEYS" \
+    python3 experiments/run_procs.py sweep "$@" --stage fine --mu 100 --delays 5 --bin "$BIN" --out "$D" --keys "$KEYS" \
       --commit "$COMMIT" --signer-cpus 0,1,2,3,4,5,6 --server-cpus 8-11,24-27 --client-cpus 12-15,28-31
   }
   echo "== $run fine $(date +%T)"

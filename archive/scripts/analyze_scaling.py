@@ -31,11 +31,14 @@ trip beyond the signer's reply delay.
 import argparse
 import json
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-from analyze import percentile, read_lines
-from analyze_repeat import T95, table, write_csv
+# analyze.py는 저장소의 analysis/에 있다.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+from analyze import percentile, read_lines  # noqa: E402
+from analyze_repeat import T95, table, write_csv  # noqa: E402
 
 NAN = float("nan")
 LIMIT_KEY = ("stage", "scheme", "t", "n", "policy", "front", "cpus", "layout")

@@ -11,7 +11,7 @@ ROOT=${1:?results root}
 D="$ROOT/2026-11-18"
 BIG_CLIENT=6,7,14,15
 PLACEMENT=50/5/100/1/20
-sign() { python3 harness/run_sign.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
 
 echo "== stage quic-conns $(date +%T)"
 # How many QUIC connections per signer a burst of handshakes needs.
@@ -100,15 +100,15 @@ done
 
 echo "== stage p1-rate $(date +%T)"
 # Handshake rate each server sustains with an injected signing delay.
-python3 harness/run.py --out "$D-p1-rate" --servers quic-go,aioquic,quiche --delays 0,5,20 --rtts 20 \
+python3 experiments/run.py --out "$D-p1-rate" --servers quic-go,aioquic,quiche --delays 0,5,20 --rtts 20 \
   --concs "" --rates 50,100,200,400,800,1600 --rate-seconds 10 --client-cpus $BIG_CLIENT
 
 echo "== stage p1-rttc $(date +%T)"
-python3 harness/run.py --out "$D-p1-rttc" --servers quic-go,aioquic,quiche \
+python3 experiments/run.py --out "$D-p1-rttc" --servers quic-go,aioquic,quiche \
   --delays 0,1,5,20,50,100,200,500,1200 --rtts 1,100 --n 100
 
 echo "== stage p1-loss $(date +%T)"
-python3 harness/run.py --out "$D-p1-loss" --servers quic-go,aioquic,quiche \
+python3 experiments/run.py --out "$D-p1-loss" --servers quic-go,aioquic,quiche \
   --delays 0,20,100 --rtts 1,20,100 --losses 2 --n 400
 
 echo "== batch1 finished $(date +%T)"

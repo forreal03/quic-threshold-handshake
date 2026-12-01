@@ -15,7 +15,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig"
+	"github.com/FMsongX2/quic-threshold-handshake/src/internal/tsig"
 )
 
 // CoordinatorFlags holds the command-line options that build a

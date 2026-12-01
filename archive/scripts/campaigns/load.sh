@@ -2,12 +2,12 @@
 # Signer-load measurements of 2026-11-29: how many handshakes per second the
 # signers sustain under each selection policy as their number grows.
 #
-# Runs as plain processes (harness/run_procs.py), for a host without Docker.
+# Runs as plain processes (experiments/run_procs.py), for a host without Docker.
 # Offered rates are multiples of mu, the rate one signer set sustains, which
 # every run calibrates first.
 #
 # usage: load.sh BIN_DIR RESULTS_ROOT KEYS_DIR COMMIT [RUN ...]
-# Run from the directory that holds harness/. Cells that already have a
+# Run from the repository root. Cells that already have a
 # meta.json are skipped, so the script can be restarted.
 #
 # CPUs are those of a 16-core host whose CPU k and k + 16 share a core: one
@@ -28,7 +28,7 @@ BASE=0.5,0.9,1.1,1.3,1.5
 for run in $RUNS; do
   D="$ROOT/2026-11-29-signer-load/$run"
   procs() {
-    python3 harness/run_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT" \
+    python3 experiments/run_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT" \
       --signer-cpus $SIGNERS --server-cpus $SERVER --client-cpus $CLIENT
   }
   echo "== $run calibrate $(date +%T)"

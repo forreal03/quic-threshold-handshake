@@ -15,8 +15,8 @@ shift
 STAGES=${*:-policies newplace handshake clientloss}
 D="$ROOT/2026-11-23-repeat"
 REPS="1 2 3 4 5"
-sign() { python3 harness/run_sign.py "$@"; }
-inject() { python3 harness/run.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
+inject() { python3 experiments/run.py "$@"; }
 
 for stage in $STAGES; do
   echo "== stage $stage $(date +%T)"

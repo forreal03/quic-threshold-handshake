@@ -5,12 +5,12 @@ import sys
 import unittest
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HARNESS))
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "analysis"))
 
 import placement  # noqa: E402
 
-AZURE = HARNESS.parent / "data" / "geo" / "rtt_azure.csv"
+AZURE = REPO / "data" / "geo" / "rtt_azure.csv"
 
 
 def r1(x: float) -> float:

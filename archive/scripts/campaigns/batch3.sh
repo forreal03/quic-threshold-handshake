@@ -9,7 +9,7 @@
 set -u
 ROOT=${1:?results root}
 D="$ROOT/2026-11-18-ecdsa"
-sign() { python3 harness/run_sign.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
 
 echo "== stage ecdsa-bench $(date +%T)"
 sign bench --out "$D/bench" --configs ecdsa:2:3,ecdsa:3:5,ecdsa:2:3:pre,ecdsa:3:5:pre --policies fastest \

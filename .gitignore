@@ -8,8 +8,8 @@ logs/
 *.qlog
 *.sqlog
 # 실행할 때 생성하는 시험용 인증서와 개인키
-harness/certs/
+experiments/certs/
 __pycache__/
 target/
 # dealer가 만드는 시험용 key share
-harness/keys/
+experiments/keys/

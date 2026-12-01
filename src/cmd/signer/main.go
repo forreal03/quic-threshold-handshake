@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"syscall"
 
-	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig"
+	"github.com/FMsongX2/quic-threshold-handshake/src/internal/tsig"
 )
 
 func main() {

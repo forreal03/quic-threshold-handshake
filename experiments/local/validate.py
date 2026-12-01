@@ -11,9 +11,9 @@ condition passes when the 99th percentile (p99) is inside a given range.
 Conditions without a Docker value (the two certificate kinds) are only
 reported.
 
-  local/validate.py --out DIR            runs everything and prints a table
-  local/validate.py --out DIR --only 3   runs the conditions whose id is listed
-  local/validate.py --out DIR --n 20     fewer runs, for a quick check
+  experiments/local/validate.py --out DIR            runs everything and prints a table
+  experiments/local/validate.py --out DIR --only 3   runs the conditions whose id is listed
+  experiments/local/validate.py --out DIR --n 20     fewer runs, for a quick check
 
 Results stay in DIR and cells that are complete are not run again.
 """
@@ -24,8 +24,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HARNESS))
+EXPERIMENTS = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(EXPERIMENTS))
+sys.path.insert(0, str(EXPERIMENTS.parent / "analysis"))
 
 from analyze import percentile, read_lines  # noqa: E402
 from run_sign import cell_name, parse_config  # noqa: E402
@@ -77,7 +78,7 @@ def sign_percentiles(cell: Path, file: str) -> tuple[float, float, int]:
 
 def run_condition(c: dict, args) -> dict:
     out = args.out / f"c{c['id']}"
-    runner = [sys.executable, str(HARNESS / "run_local.py")]
+    runner = [sys.executable, str(EXPERIMENTS / "run_local.py")]
     n = args.n or (1000 if c["kind"] == "loss" else 200)
     row = {"id": c["id"], "label": c["label"], "n": n}
     if c["kind"] == "inject":

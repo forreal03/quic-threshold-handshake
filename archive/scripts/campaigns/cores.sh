@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Measurements of 2026-11-29 on one signer's CPUs and on its precomputed
-# commitments, without QUIC (harness/run_bench_procs.py).
+# commitments, without QUIC (archive/scripts/run_bench_procs.py).
 #
 # rsa      rate a threshold RSA signer sustains with 1, 2 and 4 CPUs.
 # frost    the same for a FROST signer, whose process serializes every call
@@ -12,7 +12,7 @@
 # batch    the largest pool again with refill requests of 64 commitments.
 #
 # usage: cores.sh BIN_DIR RESULTS_ROOT KEYS_DIR COMMIT [RUN ...]
-# Run from the directory that holds harness/. Cells that already have a
+# Run from the repository root. Cells that already have a
 # meta.json are skipped, so the script can be restarted.
 #
 # CPUs are those of a 16-core host whose CPU k and k + 16 share a core. The
@@ -30,7 +30,7 @@ COORDS="8,24;9,25;10,26;11,27;12,28;13,29;14,30;15,31"
 
 for run in $RUNS; do
   D="$ROOT/2026-11-29-signer-cores/$run"
-  bench() { python3 harness/run_bench_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT"; }
+  bench() { python3 archive/scripts/run_bench_procs.py "$@" --bin "$BIN" --out "$D" --keys "$KEYS" --commit "$COMMIT"; }
   rate() { bench limit "$@" --signer-groups "0,1,2,3;4,5,6,7" --coord-cpus "$COORDS"; }
 
   echo "== $run rsa $(date +%T)"

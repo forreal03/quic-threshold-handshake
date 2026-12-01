@@ -60,14 +60,15 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-HARNESS = Path(__file__).resolve().parent
-sys.path.insert(0, str(HARNESS))
+EXPERIMENTS = Path(__file__).resolve().parent
+REPO = EXPERIMENTS.parent
+sys.path.insert(0, str(EXPERIMENTS))
+sys.path.insert(0, str(REPO / "analysis"))
 
 import geo_quiet  # noqa: E402
 import placement  # noqa: E402
 from run_sign import cell_name, parse_config  # noqa: E402
 
-REPO = HARNESS.parent
 DEFAULT_CSV = REPO / "data" / "geo" / "rtt_azure.csv"
 # 기본 결과 폴더는 저장소 밖이다. 환경 변수 QTH_GEO_OUT으로 바꿀 수 있다.
 SERVER_OUT = Path("/mnt/data8tb/jypark/qth/results/geo")
@@ -154,14 +155,14 @@ def runner(args) -> str:
 
 def plain_command(args) -> list[str]:
     if runner(args) == "local":
-        return [args.python, "harness/run_local.py", "inject"]
-    return [args.python, "harness/run.py"]
+        return [args.python, "experiments/run_local.py", "inject"]
+    return [args.python, "experiments/run.py"]
 
 
 def sign_command(args) -> list[str]:
     if runner(args) == "local":
-        return [args.python, "harness/run_local.py", "sign", "handshake"]
-    return [args.python, "harness/run_sign.py", "handshake"]
+        return [args.python, "experiments/run_local.py", "sign", "handshake"]
+    return [args.python, "experiments/run_sign.py", "handshake"]
 
 
 def cpu_flags(args, signers: int = 0) -> list[str]:

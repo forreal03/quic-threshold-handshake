@@ -8,7 +8,7 @@
 set -u
 ROOT=${1:?results root}
 D="$ROOT/2026-11-18-phase3"
-sign() { python3 harness/run_sign.py "$@"; }
+sign() { python3 experiments/run_sign.py "$@"; }
 
 FROST_T2=fastest,fastestn1.5,hedge3,hedge4,hedge5,hedge3d1.5,hedge4d1.5,hedge5d1.5
 FROST_T3=fastest,fastestn1.5,hedge4,hedge5,hedge4d1.5,hedge5d1.5

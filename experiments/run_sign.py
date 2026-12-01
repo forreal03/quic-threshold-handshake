@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from run import CLIENT_IMAGE, CLIENTS, HARNESS, NETWORK, SERVER_IP, SUBNET, build_images, docker_quiet, sh
+from run import CLIENT_IMAGE, CLIENTS, EXPERIMENTS, NETWORK, SRC, SERVER_IP, SUBNET, build_images, docker_quiet, sh
 
 SIGNER_NETWORK = "qth-sig"
 SIGNER_SUBNET = "10.89.1.0/24"
@@ -386,7 +386,7 @@ def main() -> None:
     parser.add_argument("--signer-jitter-pct", type=float, default=0, help="standard deviation of the signer link delay, in percent of its RTT")
     parser.add_argument("--server-cpus", default="4,5")
     parser.add_argument("--client-cpus", default="6,7")
-    parser.add_argument("--keys", type=Path, default=HARNESS / "keys")
+    parser.add_argument("--keys", type=Path, default=EXPERIMENTS / "keys")
     parser.add_argument("--signer-qlog", action="store_true", help="write qlog files of the QUIC signer connections")
     parser.add_argument("--server", default="quic-go", choices=sorted(SERVERS), help="front server (handshake mode)")
     parser.add_argument("--client", default="quic-go", choices=sorted(CLIENTS), help="client (handshake mode)")
@@ -398,7 +398,7 @@ def main() -> None:
     images = build_images([], args.client)
     server_image, server_dockerfile, _ = SERVERS[args.server]
     if server_image not in images:
-        sh("docker", "build", "-q", "-t", server_image, "-f", str(HARNESS / "docker" / server_dockerfile), str(HARNESS))
+        sh("docker", "build", "-q", "-t", server_image, "-f", str(SRC / "docker" / server_dockerfile), str(SRC))
         images[server_image] = sh("docker", "image", "inspect", "-f", "{{.Id}}", server_image, capture=True).strip()
     docker_quiet("network", "create", "--subnet", SIGNER_SUBNET, SIGNER_NETWORK)
     if args.mode == "handshake":

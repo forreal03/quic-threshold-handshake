@@ -16,7 +16,7 @@
 자기 측정이 도는 동안에는 같은 파일을 만들어 두고 끝나면 지운다.
 
 예:
-  python3 harness/tuning_campaign.py rsa --out /mnt/data8tb/jypark/qth/results/tuning --dry-run
+  python3 experiments/tuning_campaign.py rsa --out /mnt/data8tb/jypark/qth/results/tuning --dry-run
 """
 
 import argparse
@@ -36,8 +36,8 @@ from pathlib import Path
 
 import geo_quiet
 
-HARNESS = Path(__file__).resolve().parent
-REPO = HARNESS.parent
+EXPERIMENTS = Path(__file__).resolve().parent
+REPO = EXPERIMENTS.parent
 QTH = Path(os.environ.get("QTH_ROOT", "/mnt/data8tb/jypark/qth"))
 MARKER = QTH / "MEASURING"
 BIN_DEFAULT = QTH / "bin-tuning"
@@ -71,7 +71,7 @@ def slug(name: str) -> str:
 def dry_run(exp: str, location: str, scratch: Path) -> list[list[str]]:
     """geo_campaign.py가 내는 명령들. 실행하지 않는다."""
     out = subprocess.run(
-        [sys.executable, str(HARNESS / "geo_campaign.py"), exp, "--runner", "local", "--impls", "quic-go",
+        [sys.executable, str(EXPERIMENTS / "geo_campaign.py"), exp, "--runner", "local", "--impls", "quic-go",
          "--locations", location, "--out", str(scratch / exp), "--dry-run"],
         cwd=REPO, text=True, capture_output=True, check=True,
     ).stdout
@@ -115,7 +115,7 @@ def handshake_job(name: str, out: Path, cond: dict[str, str], configs: str, poli
                   rate: str = "", events: str = "", signer_flags: str = "", coordinator_flags: str = "",
                   cells: int = 1, env: dict[str, str] | None = None, cpu_out: bool = True) -> Job:
     argv = [
-        sys.executable, "harness/run_local.py", "sign", "handshake", "--out", str(out), "--server", "quic-go",
+        sys.executable, "experiments/run_local.py", "sign", "handshake", "--out", str(out), "--server", "quic-go",
         "--client", "quic-go", "--n", str(n), "--configs", configs, "--policies", policies,
         "--transports", cond["--transports"], "--rtts", cond["--rtts"], "--client-rtt", cond["--client-rtt"],
     ]
@@ -136,7 +136,7 @@ def handshake_job(name: str, out: Path, cond: dict[str, str], configs: str, poli
 
 def bench_job(name: str, out: Path, cond: dict[str, str], config: str, policy: str, n: int, signer_flags: str) -> Job:
     argv = [
-        sys.executable, "harness/run_local.py", "sign", "bench", "--out", str(out), "--n", str(n), "--configs", config,
+        sys.executable, "experiments/run_local.py", "sign", "bench", "--out", str(out), "--n", str(n), "--configs", config,
         "--policies", policy, "--transports", cond["--transports"], "--rtts", "0", "--signer-cpu-out",
     ]
     if signer_flags:
@@ -209,7 +209,7 @@ class Marker:
                 time.sleep(30)
                 continue
             with os.fdopen(fd, "w") as f:
-                f.write(f"sign-tuning (harness/tuning_campaign.py, pid {os.getpid()}). 끝나면 지운다.\n")
+                f.write(f"sign-tuning (experiments/tuning_campaign.py, pid {os.getpid()}). 끝나면 지운다.\n")
             self.held = True
             atexit.register(self.release)
             return

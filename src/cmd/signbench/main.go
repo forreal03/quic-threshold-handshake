@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig"
+	"github.com/FMsongX2/quic-threshold-handshake/src/internal/tsig"
 )
 
 // A TLS 1.3 server CertificateVerify signs 64 spaces, a 33-byte context
