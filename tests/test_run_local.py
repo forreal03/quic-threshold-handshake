@@ -23,7 +23,7 @@ class DefaultsTest(unittest.TestCase):
     """서명 다듬기 옵션은 주지 않으면 꺼져 있고, meta에도 남지 않는다."""
 
     def parse(self, *argv):
-        return run_local.build_parser().parse_args(["sign", "handshake", "--out", "/tmp/unused", *argv])
+        return run_local.build_parser().parse_args(["sign", "handshake", "--out", "/tmp/unused", "--configs", "rsa:2:3", *argv])
 
     def test_tuning_options_are_off(self):
         args = self.parse()

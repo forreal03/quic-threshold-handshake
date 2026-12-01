@@ -55,11 +55,17 @@ class Processes(unittest.TestCase):
     def test_monitor_reports_others_only(self):
         child = subprocess.Popen([sys.executable, "-c", "while True: pass"])
         try:
+            time.sleep(0.3)
+            before = geo_quiet.read_processes()
             with geo_quiet.Monitor({child.pid}) as monitor:
                 time.sleep(2.5)
+            after = geo_quiet.read_processes()
             report = monitor.report()
             self.assertGreaterEqual(report.seconds, 2)
-            self.assertLess(report.mean_cores, 0.5)  # 자손의 CPU는 세지 않는다
+            # 자손의 CPU는 세지 않는다. 서버에 다른 사용자가 돌고 있어도 성립하도록,
+            # 같은 시간 동안 모든 프로세스(자식 포함)를 센 값과 비교한다. 자식이 코어 하나쯤 쓴다.
+            everything, _ = geo_quiet.others_cores(before, after, {2 ** 30})
+            self.assertLess(report.mean_cores, everything - 0.5)
         finally:
             child.kill()
             child.wait()
