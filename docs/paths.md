@@ -20,7 +20,7 @@
 | `results/2026-11-*` | `archive/results/2026-11-*` | 이전 단계의 측정 결과 39개 폴더. 폴더 이름은 그대로다 |
 | `paper/` | `archive/paper/` | 이전 단계의 논문 초안 |
 | `slides/` | `archive/slides/` | 이전 단계의 발표 자료 |
-| `data/`, `results/geo/`, `results/geo-docker/`, `SCRIPT.md` | 그대로 | |
+| `data/`, `results/geo/`, `results/geo-docker/`, `results/geo-extra/`, `SCRIPT.md` | 그대로 | |
 
 ## Python 스크립트
 
@@ -39,6 +39,7 @@
 | `harness/analyze_geo.py` | `analysis/analyze_geo.py` |
 | `harness/analyze_tuning.py` | `analysis/analyze_tuning.py` |
 | `harness/compare_envs.py` | `analysis/compare_envs.py` |
+| `harness/analyze_geo_records.py` | `analysis/analyze_geo_records.py` (geo-placement에서 나중에 더해짐. 합칠 때 옮겼다) |
 | `harness/run_bench_procs.py` | `archive/scripts/run_bench_procs.py` |
 | `harness/analyze_load.py` | `archive/scripts/analyze_load.py` |
 | `harness/analyze_phase3.py` | `archive/scripts/analyze_phase3.py` |
