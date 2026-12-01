@@ -2,6 +2,36 @@
 
 이 문서는 서명 단계를 다듬는 선택 옵션과, 그 옵션을 측정한 결과를 적는다. 무엇을 채택할지는 정하지 않는다. 옵션마다 얻는 것과 잃는 것을 나란히 적는다.
 
+## 주인의 결정
+
+주인이 threshold RSA의 다듬은 구성으로 **OpenSSL 상수 시간 거듭제곱에 블라인딩을 유지하는 조합(`openssl`)** 을 정했다.
+
+| 항목 | 다듬기 전(`base`) | 채택한 조합(`openssl`) | 차이 |
+| --- | --- | --- | --- |
+| c (ms) | 5.66 | 4.12 | −1.54 |
+| 연결 시간 (ms) | 81.18 | 79.71 | −1.47 |
+| 서명당 signer CPU (ms) | 15.80 | 11.11 | −4.69 |
+
+- 값은 세 위치 평균이고 위치마다 200회씩 측정했다. 아래 "threshold RSA 여섯 조합" 표에 모든 조합의 값을 그대로 남겼다.
+- **채택하지 않은 조합.** 블라인딩을 끄는 조합(`noblind`, `openssl-noblind`, `vartime-noblind`)은 c를 2.3~3.3 ms 더 줄인다. 그러나 블라인딩을 끄면 응답 시간으로 조각을 추측하는 공격에 대한 보호를 잃는다. 이 보호를 잃는 값으로는 채택하지 않았다.
+- **`vartime` 조합.** 지수에 대해 상수 시간이 아니어서 채택하지 않았다. 표에는 남긴다.
+- **기본 동작은 그대로다.** 옵션의 기본값은 바꾸지 않았다. 옵션을 주지 않으면 기존 코드 경로를 탄다. 채택한 조합은 아래 방법으로 켠다.
+- 멈춘 signer 피하기(`-avoid-misses`, `-avoid-delay-factor`)의 값은 아직 정하지 않았다. 측정값이 나오면 주인이 정한다.
+
+### 채택한 조합을 켜는 방법
+
+1. signer를 cgo와 빌드 태그로 빌드한다. C 컴파일러와 OpenSSL 헤더가 필요하다.
+   ```
+   CGO_ENABLED=1 go build -tags opensslexp -o <폴더>/qth-signer ./cmd/signer
+   ```
+   `harness/local/build_tuning.sh`가 `bin-tuning/`에 이 빌드를 한다.
+2. signer를 `-rsa-exp openssl`로 실행한다. 블라인딩은 기본이 켜짐이라 따로 줄 옵션이 없다. `-rsa-blinding=false`를 주지 않는다.
+   ```
+   qth-signer ... -rsa-exp openssl
+   ```
+   `run_local.py sign`에서는 `--signer-flags='-rsa-exp openssl'`로 넘긴다.
+3. 실행하는 곳에 `libcrypto.so.3`이 있어야 한다. 태그 없이 빌드한 signer에 `-rsa-exp openssl`을 주면 오류로 끝난다. 태그 없는 빌드는 cgo가 필요 없다.
+
 ## 무엇을 측정했고 무엇을 못 했나
 
 | 묶음 | 상태 |
@@ -236,7 +266,4 @@ python3 harness/analyze_tuning.py /mnt/data8tb/jypark/qth/results/tuning
 
 ## 소유자가 정할 것
 
-- 블라인딩 끄기를 허용할지. 위 표의 얻는 것과 잃는 것을 비교한다.
-- OpenSSL 거듭제곱을 상수 시간으로 할지 `vartime`으로 할지, cgo 빌드를 채택할지.
 - `-avoid-misses`와 `-avoid-delay-factor`의 값. 이 값의 효과는 아직 측정하지 못했다.
-- 남은 FROST 작업과 멈춘 signer 피하기를 `MEASURING`이 비면 이어서 할지.
