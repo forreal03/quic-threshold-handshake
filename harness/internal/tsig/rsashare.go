@@ -33,6 +33,13 @@ type SignerOptions struct {
 	RSAExp string
 }
 
+// tuned reports whether opts asks for anything other than CIRCL's blinded
+// Sign. RSAExpGo with blinding is that default spelled out, which is what
+// qth-signer passes when no option is given, so it stays on CIRCL's code.
+func (o SignerOptions) tuned() bool {
+	return o.NoBlinding || (o.RSAExp != "" && o.RSAExp != RSAExpGo)
+}
+
 func (o SignerOptions) engine() (string, error) {
 	switch o.RSAExp {
 	case "", RSAExpGo:
@@ -91,7 +98,8 @@ func encodeRSAShare(k rsaExponent, xi *big.Int) []byte {
 }
 
 // newTunedRSASigner builds the handler of a threshold RSA signer for options
-// other than the default.
+// other than the default. With RSAExpGo and blinding it computes what CIRCL's
+// Sign computes, in the same way; the tests use that to check goShare.
 func newTunedRSASigner(secret []byte, public *rsa.PublicKey, opts SignerOptions) (func(Op, []byte) ([]byte, error), error) {
 	engine, err := opts.engine()
 	if err != nil {

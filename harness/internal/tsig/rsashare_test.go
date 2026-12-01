@@ -48,10 +48,14 @@ func checkRSAShares(t *testing.T, variants []SignerOptions) {
 			t.Fatal(err)
 		}
 		for _, opts := range variants {
-			signer, err := NewSignerWithOptions(share, opts)
+			// newTunedRSASigner directly, so that the variant spelling out
+			// the default is checked too; NewSignerWithOptions hands that
+			// one to CIRCL.
+			handle, err := newTunedRSASigner(share.Secret, rsaPublic, opts)
 			if err != nil {
 				t.Fatalf("%+v: %v", opts, err)
 			}
+			signer := &Signer{handle: handle}
 			for _, padded := range messages {
 				want, err := reference.handle(OpRSAShare, padded)
 				if err != nil {
@@ -121,5 +125,29 @@ func TestUnknownRSAEngineIsRefused(t *testing.T) {
 	_, shares := deal(t, SchemeRSA, 3, 5)
 	if _, err := NewSignerWithOptions(shares[0], SignerOptions{RSAExp: "gmp"}); err == nil {
 		t.Fatal("unknown engine accepted")
+	}
+}
+
+// TestDefaultRSAOptionsUseCIRCL checks that the options qth-signer passes when
+// none is given, -rsa-exp go with blinding, keep CIRCL's Sign, and that any
+// other choice takes the tuned code.
+func TestDefaultRSAOptionsUseCIRCL(t *testing.T) {
+	_, shares := deal(t, SchemeRSA, 2, 3)
+	for _, c := range []struct {
+		opts  SignerOptions
+		tuned bool
+	}{
+		{SignerOptions{}, false},
+		{SignerOptions{RSAExp: RSAExpGo}, false},
+		{SignerOptions{NoBlinding: true}, true},
+		{SignerOptions{RSAExp: RSAExpGo, NoBlinding: true}, true},
+	} {
+		signer, err := NewSignerWithOptions(shares[0], c.opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if signer.tunedRSA != c.tuned {
+			t.Errorf("%+v: tuned %v, want %v", c.opts, signer.tunedRSA, c.tuned)
+		}
 	}
 }

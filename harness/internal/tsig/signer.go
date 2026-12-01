@@ -66,6 +66,9 @@ type Signer struct {
 	commits, signs LockStats
 	// served counts the requests answered other than pings.
 	served atomic.Int64
+	// tunedRSA reports that a threshold RSA signer computes its shares with
+	// newTunedRSASigner instead of CIRCL's Sign.
+	tunedRSA bool
 }
 
 // Served returns the number of requests answered so far, not counting pings.
@@ -115,12 +118,12 @@ func NewSignerWithOptions(share *Share, opts SignerOptions) (*Signer, error) {
 		if !ok {
 			return nil, errors.New("tsig: rsa share without RSA public key")
 		}
-		if opts != (SignerOptions{}) {
+		if opts.tuned() {
 			handle, err := newTunedRSASigner(share.Secret, rsaPublic, opts)
 			if err != nil {
 				return nil, err
 			}
-			return &Signer{handle: handle}, nil
+			return &Signer{handle: handle, tunedRSA: true}, nil
 		}
 		keyShare := new(trsa.KeyShare)
 		if err := keyShare.UnmarshalBinary(share.Secret); err != nil {
