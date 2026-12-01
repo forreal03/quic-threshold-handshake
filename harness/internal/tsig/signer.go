@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bytemare/ecc"
@@ -63,7 +64,12 @@ type Signer struct {
 	// commits and signs describe the FROST requests answered so far;
 	// frostMu guards them.
 	commits, signs LockStats
+	// served counts the requests answered other than pings.
+	served atomic.Int64
 }
+
+// Served returns the number of requests answered so far, not counting pings.
+func (s *Signer) Served() int64 { return s.served.Load() }
 
 // FrostLockStats returns the lock accounting of a FROST signer by request
 // kind.
@@ -75,6 +81,12 @@ func (s *Signer) FrostLockStats() map[string]LockStats {
 
 // NewSigner builds the request handler for the scheme of share.
 func NewSigner(share *Share) (*Signer, error) {
+	return NewSignerWithOptions(share, SignerOptions{})
+}
+
+// NewSignerWithOptions is NewSigner with the threshold RSA options of opts.
+// Other schemes ignore them.
+func NewSignerWithOptions(share *Share, opts SignerOptions) (*Signer, error) {
 	switch share.Scheme {
 	case SchemePlainEd25519, SchemePlainRSA:
 		key, err := x509.ParsePKCS8PrivateKey(share.Secret)
@@ -102,6 +114,13 @@ func NewSigner(share *Share) (*Signer, error) {
 		rsaPublic, ok := public.(*rsa.PublicKey)
 		if !ok {
 			return nil, errors.New("tsig: rsa share without RSA public key")
+		}
+		if opts != (SignerOptions{}) {
+			handle, err := newTunedRSASigner(share.Secret, rsaPublic, opts)
+			if err != nil {
+				return nil, err
+			}
+			return &Signer{handle: handle}, nil
 		}
 		keyShare := new(trsa.KeyShare)
 		if err := keyShare.UnmarshalBinary(share.Secret); err != nil {
@@ -272,6 +291,7 @@ func (s *Signer) answer(op Op, payload []byte) (out []byte, computeNs int64, fai
 	start := time.Now()
 	if op != OpPing {
 		out, failure = s.handle(op, payload)
+		s.served.Add(1)
 	}
 	computeNs = time.Since(start).Nanoseconds()
 	time.Sleep(s.ReplyDelay)
