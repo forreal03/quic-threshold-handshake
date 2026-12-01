@@ -4,6 +4,33 @@
 
 > 주제: 다양한 QUIC 구현체와 네트워크 및 시스템 환경에 따른 키 분산 서명 및 하위 서버간 핸드셰이크 지연시간 trade-off 최적화
 
+## 한눈에
+
+- **무엇을 하나.** 인증서 키를 n조각으로 나눠 여러 지역의 signer에 두고, 사용자 근처의 키 없는 QUIC 서버가 가까운 t곳의 응답으로 서명을 만든다. 이 구성과 일반 서버의 연결 시간을 아홉 지역의 왕복 시간으로 계산하고 측정해 비교한다.
+- **결과는 어디에.** 판정과 수치는 [docs/results-geo.md](docs/results-geo.md), 측정 원자료는 `results/geo/`에 있다. 실험을 어떻게 했는지는 [docs/appendix-method.md](docs/appendix-method.md)에 있다.
+- **어디에 무엇이.**
+
+| 경로 | 내용 |
+| --- | --- |
+| `src/` | 구현. Go 모듈(signer, coordinator, dealer, client, quic-go 서버, 지연 중계), QUIC 서버 4개(`servers/`), s2n-quic client(`clients/`), Dockerfile(`docker/`) |
+| `experiments/` | 실험을 돌리는 도구. 측정 명령 생성(`geo_campaign.py`), 실행기(`run_local.py`는 Docker 없이, `run.py`·`run_sign.py`는 Docker), 방해 감시(`geo_quiet.py`), 빌드(`local/build.sh`) |
+| `analysis/` | 계산과 집계. 예측 모델(`placement.py`), 결과 표와 판정(`analyze_geo.py`), 두 환경 비교(`compare_envs.py`) |
+| `tests/` | Python 도구의 단위 시험. Go 시험은 `src/` 안에 있다 |
+| `data/geo/` | 입력 자료. 지역 간 왕복 시간과 출처 |
+| `results/` | 측정 결과. `geo/`는 Docker 없이 잰 E1~E5와 서명 다듬기(`geo/tuning/`), `geo-docker/`는 Docker로 잰 E1의 일부 |
+| `docs/` | 현재 단계의 문서. 실험 계획, 방법 부록, 결과, 실행 환경, 옛 경로 표([docs/paths.md](docs/paths.md)) |
+| `archive/` | 이전 단계(키를 쪼갠 구성끼리의 비교)의 문서, 결과, 스크립트, 논문 초안, 발표 자료. [archive/README.md](archive/README.md) |
+| `SCRIPT.md` | 발표 대본 |
+
+- **결과를 다시 내려면.** 저장소 루트에서 아래 순서로 한다. 자세한 조건과 나머지 실험은 아래 "실행"과 [docs/appendix-method.md](docs/appendix-method.md)의 9절에 있다.
+
+```sh
+experiments/local/build.sh                                            # 프로그램 빌드 (QTH_ROOT 아래)
+python3 analysis/placement.py data/geo/rtt_azure.csv configs          # 계산 예측값
+python3 experiments/geo_campaign.py E1 --runner local --out "$OUT"    # 측정 (끝난 조건은 건너뛴다)
+python3 analysis/analyze_geo.py "$OUT/E1"                             # 표와 판정
+```
+
 ## 어떤 상황인가
 
 - 사용자는 세계 여러 지역에 있다.
@@ -99,28 +126,29 @@ $$
 | --- | --- |
 | 예측값 계산 | 끝남 |
 | E1~E5 측정 | 끝남. E1, E2, E5는 성립했고 E3는 일부 위치에서 성립하지 않았다. 결과는 [docs/results-geo.md](docs/results-geo.md)에 있다 |
-| E6의 근거가 되는 처리율 측정 | 이전 단계에서 끝남 (`results/`) |
+| E6의 근거가 되는 처리율 측정 | 이전 단계에서 끝남 (`archive/results/`) |
 
-이전 단계에서는 키를 쪼갠 구성끼리 비교했다. signer 선택 방법, 여유 요청, signer 수와 CPU 수에 따른 처리율을 측정했고, 그 결과와 문서는 그대로 남아 있다. `paper/`와 `slides/`는 이전 단계의 내용이다.
+이전 단계에서는 키를 쪼갠 구성끼리 비교했다. signer 선택 방법, 여유 요청, signer 수와 CPU 수에 따른 처리율을 측정했고, 그 결과와 문서는 그대로 남아 있다. `archive/paper/`와 `archive/slides/`는 이전 단계의 내용이다.
 
 ## 저장소 구성
 
-| 경로 | 내용 |
+맨 위 "한눈에"의 표가 폴더 구성이다. 옛 경로(`harness/` 등)에서 새 경로로의 대응은 [docs/paths.md](docs/paths.md)에 있다.
+
+| 문서 | 내용 |
 | --- | --- |
 | `docs/experiment-plan.md` | 실험 계획서. 상황, 문제, 예측, 판정 기준 |
 | `docs/appendix-method.md` | 방법 부록. 실험을 어떻게 했는지 |
-| `data/geo/` | 지역 간 왕복 시간 자료와 출처 |
-| `harness/` | QUIC 서버 4개, client, signer, coordinator, 실행·집계 스크립트 |
-| `harness/placement.py`, `geo_campaign.py`, `analyze_geo.py` | 예측값 계산, 측정 명령 생성, 결과 집계. 시험은 `harness/tests/` |
-| `results/` | 측정 결과 |
-| `docs/` | 이전 단계의 문제 정의, 실험 설계, 결과 문서, 작업 일지, 이전 README(`legacy-readme.md`) |
-| `paper/`, `slides/` | 이전 단계의 논문 초안과 발표 자료 |
+| `docs/results-geo.md` | E1~E5의 결과와 판정 |
+| `docs/results-tuning.md` | 서명 다듬기(threshold RSA 계산 방식, 멈춘 signer 피하기)의 측정 |
+| `docs/local-environment.md` | Docker 없는 실행기의 사용법과 한계 |
+| `archive/docs/` | 이전 단계의 문제 정의, 실험 설계, 결과 문서, 작업 일지, 이전 README(`legacy-readme.md`) |
+| `archive/paper/`, `archive/slides/` | 이전 단계의 논문 초안과 발표 자료 |
 
 ## 실행
 
 측정에는 Linux, Docker, Python 3.10 이상이 필요하다. 지연과 손실은 컨테이너 안에서 `tc netem`으로 넣는다.
 
-Docker 없이 측정하는 실행기(`harness/run_local.py`)도 있다. 사용법과 한계는 [docs/local-environment.md](docs/local-environment.md)에 있다. `geo_campaign.py --runner local`이 그 실행기를 부르는 명령을 만든다.
+Docker 없이 측정하는 실행기(`experiments/run_local.py`)도 있다. 사용법과 한계는 [docs/local-environment.md](docs/local-environment.md)에 있다. `geo_campaign.py --runner local`이 그 실행기를 부르는 명령을 만든다.
 
 아래 명령은 저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더다. 저장소 밖에 둔다.
 
@@ -132,40 +160,40 @@ Docker가 필요 없는 명령이다. 직접 실행해 확인했다.
 
 ```sh
 # 예측값 계산: 네 구성의 사용자 위치별 연결 시간
-python3 harness/placement.py data/geo/rtt_azure.csv configs
+python3 analysis/placement.py data/geo/rtt_azure.csv configs
 
 # 조각 배치 전수 탐색: t별로 평균이 가장 작은 배치 (CSV와 Markdown을 OUT에도 쓴다)
-python3 harness/placement.py data/geo/rtt_azure.csv --out "$OUT/placement" sweep
+python3 analysis/placement.py data/geo/rtt_azure.csv --out "$OUT/placement" sweep
 
 # signer를 둔 지역 수 n과 t를 바꾼 계산, signer별 요청 몫 계산
-python3 harness/placement.py data/geo/rtt_azure.csv signers
-python3 harness/placement.py data/geo/rtt_azure.csv load
+python3 analysis/placement.py data/geo/rtt_azure.csv signers
+python3 analysis/placement.py data/geo/rtt_azure.csv load
 
 # 측정 명령 확인: 실행하지 않고 명령과 예측값(predictions.csv)만 만든다
-python3 harness/geo_campaign.py E1 --out "$OUT" --dry-run
-python3 harness/geo_campaign.py E5 --out "$OUT" --dry-run
+python3 experiments/geo_campaign.py E1 --out "$OUT" --dry-run
+python3 experiments/geo_campaign.py E5 --out "$OUT" --dry-run
 
 # 단위 시험
-python3 -m unittest discover -s harness/tests
+python3 -m unittest discover -s tests
 ```
 
 Docker가 필요한 명령이다. 이 저장소의 작업 서버에서는 Docker 권한이 없어 돌려 보지 못했다. `--runner docker`가 기본값이다.
 
 ```sh
 # E1 측정. 명령을 만들어 실행기를 차례로 부른다. 끝난 조건은 건너뛰므로 다시 실행해도 된다.
-python3 harness/geo_campaign.py E1 --out "$OUT"
+python3 experiments/geo_campaign.py E1 --out "$OUT"
 
 # 한 구현체, 한 사용자 위치만
-python3 harness/geo_campaign.py E1 --out "$OUT" --impls quic-go --locations "Southeast Asia"
+python3 experiments/geo_campaign.py E1 --out "$OUT" --impls quic-go --locations "Southeast Asia"
 
 # CPU 코어가 8개인 장비. signer 9대가 CPU 0~3을 나눠 쓴다(기본값).
-python3 harness/geo_campaign.py E1 --out "$OUT" --server-cpus 4,5 --client-cpus 6,7 --signer-cpu-list 0,1,2,3
+python3 experiments/geo_campaign.py E1 --out "$OUT" --server-cpus 4,5 --client-cpus 6,7 --signer-cpu-list 0,1,2,3
 
 # E2(t와 복사 곳 수), E3(손실과 여유 signer), E4(동시 연결), E5(signer 정지)
-python3 harness/geo_campaign.py E2 --out "$OUT"
-python3 harness/geo_campaign.py E3 --out "$OUT"
-python3 harness/geo_campaign.py E4 --out "$OUT" --client-cpus 6,7,14,15
-python3 harness/geo_campaign.py E5 --out "$OUT"
+python3 experiments/geo_campaign.py E2 --out "$OUT"
+python3 experiments/geo_campaign.py E3 --out "$OUT"
+python3 experiments/geo_campaign.py E4 --out "$OUT" --client-cpus 6,7,14,15
+python3 experiments/geo_campaign.py E5 --out "$OUT"
 ```
 
 `--runner docker`(기본값)의 일반 서버는 P-256 인증서를 쓴다. `run.py`가 그것만 만들기 때문이다. 결과 표의 서명 방식 열에 `p256`이라고 적히고, 쪼갬과 서명 방식이 다르다.
@@ -176,14 +204,14 @@ python3 harness/geo_campaign.py E5 --out "$OUT"
 
 ```sh
 # 명령만 만든다 (직접 실행해 확인했다)
-python3 harness/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
-python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --dry-run
+python3 experiments/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
+python3 experiments/geo_campaign.py E5 --runner local --out "$OUT" --dry-run
 
 # 측정한다. 터미널이 끊겨도 돌도록 setsid nohup으로 띄운다. 끝난 조건은 건너뛰므로 멈추면 같은 명령을 다시 준다.
-setsid nohup python3 harness/geo_campaign.py E1 --runner local --impls quic-go --out "$OUT" > "$OUT/E1-quic-go.log" 2>&1 < /dev/null &
+setsid nohup python3 experiments/geo_campaign.py E1 --runner local --impls quic-go --out "$OUT" > "$OUT/E1-quic-go.log" 2>&1 < /dev/null &
 
 # E5: 측정 시작 15초 뒤에 signer 한 대를 멈춘다. 쪼갬은 사용자에게 가장 가까운 signer, 근처 서버는 키 서버다.
-python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
+python3 experiments/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
 ```
 
 `--out`을 주지 않으면 환경 변수 `QTH_GEO_OUT`을 쓴다. 그것도 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳에, 없으면 저장소 옆 `qth-geo-results`에 쓴다.
@@ -191,14 +219,14 @@ python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --ra
 두 환경(local의 중계 프로그램과 Docker의 `tc netem`)의 값을 나란히 놓는다. Docker가 필요한 측정은 `--runner docker --sg-docker`로 한다(docker 그룹이 현재 셸에 반영되지 않았을 때).
 
 ```sh
-python3 harness/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
-python3 harness/export_geo.py "$OUT/E1" results/geo   # 저장소에 넣을 것만 복사한다
+python3 analysis/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
+python3 experiments/export_geo.py "$OUT/E1" results/geo   # 저장소에 넣을 것만 복사한다
 ```
 
 측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 가짜 결과 폴더로 단위 시험을 했고, 실제 측정 결과로는 아직 돌려 보지 않았다.
 
 ```sh
-python3 harness/analyze_geo.py "$OUT/E1"   # table.csv와 report.md를 "$OUT/E1"에 쓴다
+python3 analysis/analyze_geo.py "$OUT/E1"   # table.csv와 report.md를 "$OUT/E1"에 쓴다
 ```
 
 ## 한계

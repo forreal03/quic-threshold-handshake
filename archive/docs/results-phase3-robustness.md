@@ -1,6 +1,6 @@
 # Phase 3 결과: 연결 수의 범위, signer 장애, jitter
 
-측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "batch 1의 예측"에 있다. 원자료는 `results/2026-11-18-quic-conns`, `results/2026-11-18-signer-events`, `results/2026-11-18-jitter`에 있다.
+측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "batch 1의 예측"에 있다. 원자료는 `archive/results/2026-11-18-quic-conns`, `archive/results/2026-11-18-signer-events`, `archive/results/2026-11-18-jitter`에 있다.
 
 ## 1. 배경과 방법
 

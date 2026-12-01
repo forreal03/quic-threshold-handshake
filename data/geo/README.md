@@ -21,7 +21,7 @@ CSV 형식은 이렇다.
 
 ## 지역 순서
 
-두 파일이 같은 순서를 쓴다. `harness/placement.py`는 이 순서대로 세 곳씩 묶어 대륙으로 본다(0~2, 3~5, 6~8).
+두 파일이 같은 순서를 쓴다. `analysis/placement.py`는 이 순서대로 세 곳씩 묶어 대륙으로 본다(0~2, 3~5, 6~8).
 
 | 번호 | 대륙 | `rtt_azure.csv` (물리적 위치) | `rtt_aws_cloudping.csv` (cloudping 표기) |
 | --- | --- | --- | --- |

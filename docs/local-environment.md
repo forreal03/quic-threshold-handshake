@@ -2,7 +2,7 @@
 
 이 문서는 Docker와 관리자 권한 없이 같은 측정을 하는 방법을 설명한다. 프로그램은 보통의 프로세스로 뜬다. 프로세스 사이의 지연과 손실은 중계 프로그램 `qth-netproxy`가 넣는다.
 
-기존 실행기는 `harness/run.py`와 `harness/run_sign.py`다. 새 실행기는 `harness/run_local.py`다. 옵션 이름과 결과 형식은 같다. 명령에서 스크립트 이름만 바꾸면 된다. 집계 스크립트 `harness/analyze.py`와 `harness/analyze_sign.py`는 고치지 않고 그대로 읽는다.
+기존 실행기는 `experiments/run.py`와 `experiments/run_sign.py`다. 새 실행기는 `experiments/run_local.py`다. 옵션 이름과 결과 형식은 같다. 명령에서 스크립트 이름만 바꾸면 된다. 집계 스크립트 `analysis/analyze.py`와 `archive/scripts/analyze_sign.py`는 고치지 않고 그대로 읽는다.
 
 ## 1. 무엇을 띄우는가
 
@@ -68,7 +68,7 @@ signer 연결이 TCP나 TLS이면 UDP 대신 TCP를 중계한다. 이때는 지�
 ## 4. 빌드
 
 ```sh
-harness/local/build.sh
+experiments/local/build.sh
 ```
 
 결과물은 한 디렉터리(기본 `/mnt/data8tb/jypark/qth/bin`)에 모인다. 다시 실행하면 바뀐 것만 갱신한다. 내용이 같은 파일은 건드리지 않는다.
@@ -77,7 +77,7 @@ harness/local/build.sh
 - Rust 프로그램 세 개: `qth-server-quiche`, `qth-server-s2n`, `qth-client-s2n`. 각 `docker/*.Dockerfile`과 같이 `cargo build --release --locked`로 빌드한다.
 - aioquic 서버: `qth-server-aioquic`는 가상환경(`/mnt/data8tb/jypark/venvs/qth-aioquic`)의 Python으로 `server.py`를 실행하는 짧은 스크립트다. 버전은 `docker/aioquic.Dockerfile`에서 읽는다(1.8.0). 이 서버의 Python 3.14에서 설치된다. 안 되면 `uv`로 Python 3.12를 받는다.
 
-Dockerfile은 `clang`과 `libclang-dev`를 설치한다. 이 서버에는 `clang` 실행 파일이 없다. 대신 시스템에 `libclang-21`이 있다. `LIBCLANG_PATH=/usr/lib/llvm-21/lib`로 가리키면 된다. libclang이 표준 헤더(`stddef.h`)를 못 찾으므로 `BINDGEN_EXTRA_CLANG_ARGS`에 gcc의 헤더 디렉터리를 준다. 두 값은 `harness/local/env.sh`가 정한다. 시스템에 libclang이 없으면 `build.sh`가 pip의 `libclang`을 가상환경에 받아 쓴다. 이 경로는 실행해 확인하지 않았다.
+Dockerfile은 `clang`과 `libclang-dev`를 설치한다. 이 서버에는 `clang` 실행 파일이 없다. 대신 시스템에 `libclang-21`이 있다. `LIBCLANG_PATH=/usr/lib/llvm-21/lib`로 가리키면 된다. libclang이 표준 헤더(`stddef.h`)를 못 찾으므로 `BINDGEN_EXTRA_CLANG_ARGS`에 gcc의 헤더 디렉터리를 준다. 두 값은 `experiments/local/env.sh`가 정한다. 시스템에 libclang이 없으면 `build.sh`가 pip의 `libclang`을 가상환경에 받아 쓴다. 이 경로는 실행해 확인하지 않았다.
 
 큰 파일은 모두 `QTH_ROOT`(기본 `/mnt/data8tb/jypark/qth`) 아래에 둔다. `GOPATH`, `GOCACHE`, `CARGO_TARGET_DIR`, `TMPDIR`, pip 캐시가 해당한다. Rust 툴체인은 `/mnt/data8tb/jypark/rust`의 것을 쓴다.
 
@@ -87,15 +87,15 @@ Dockerfile은 `clang`과 `libclang-dev`를 설치한다. 이 서버에는 `clang
 
 ```sh
 # run.py와 같다: 키를 가진 서버와 client 사이에 중계를 둔다.
-python3 harness/run_local.py inject --out OUT --servers quic-go,aioquic,quiche,s2n-quic \
+python3 experiments/run_local.py inject --out OUT --servers quic-go,aioquic,quiche,s2n-quic \
     --rtts 20 --losses 0 --n 10
 
 # run_sign.py bench와 같다.
-python3 harness/run_local.py sign bench --out OUT --configs frost:3:5:pre \
+python3 experiments/run_local.py sign bench --out OUT --configs frost:3:5:pre \
     --policies fastest --transports quic --rtts 5/5/20/20/80 --losses 2 --n 200
 
 # run_sign.py handshake와 같다. signer 9대, 고정 rate, 측정 도중 signer 변경.
-python3 harness/run_local.py sign handshake --out OUT --server quic-go --client quic-go \
+python3 experiments/run_local.py sign handshake --out OUT --server quic-go --client quic-go \
     --configs frost:3:9:pre,rsa:3:9 --policies fastest,hedge4 --transports quic4 \
     --rtts 224/162.5/222.5/176/166.5/162/72/68/2 --client-rtt 20 --rate 20 --n 100 \
     --events "2:stop:9;3:pause:8;4:unpause:8;4.5:rtt:7:10;5:loss:6:2"
@@ -120,7 +120,7 @@ signer의 `-reply-delay`를 쓰는 `run_procs.py`와 달리 연결 맺기와 재
 
 ## 6. 중계 프로그램의 시험
 
-`go test ./harness/cmd/netproxy`가 시험한다. 메아리 서버, 중계 프로그램, 보내는 쪽이 한 프로세스에 있다. 이 프로세스를 CPU 네 개(`taskset -c 8,9,10,11`)에 고정해 측정했다. 값은 설정한 왕복 지연과의 차이다.
+`src/`에서 `go test ./cmd/netproxy`가 시험한다. 메아리 서버, 중계 프로그램, 보내는 쪽이 한 프로세스에 있다. 이 프로세스를 CPU 네 개(`taskset -c 8,9,10,11`)에 고정해 측정했다. 값은 설정한 왕복 지연과의 차이다.
 
 | 왕복 지연 | 부하 | 중앙값 차이 | 99번째 백분위수(p99) 차이 | 기준 |
 | --- | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ TCP 중계(왕복 20 ms)는 연결 맺기와 첫 교환의 중앙값이 40.216 m
 
 ## 7. 검증: Docker로 측정한 값과의 비교
 
-Docker로 측정한 기존 값과 같은 조건을 돌렸다. 연결 시간 T_hs의 중앙값 차이가 1.5 ms 안이면 통과다. client 왕복은 모두 20 ms이고 연결은 하나씩 열며 손실은 없다. 정책은 fastest이고 signer 연결은 QUIC 4개(`quic4`)다. 조건마다 200회다. `harness/local/validate.py`가 실행하고 표를 만든다. 측정은 2026-12-01에 했다.
+Docker로 측정한 기존 값과 같은 조건을 돌렸다. 연결 시간 T_hs의 중앙값 차이가 1.5 ms 안이면 통과다. client 왕복은 모두 20 ms이고 연결은 하나씩 열며 손실은 없다. 정책은 fastest이고 signer 연결은 QUIC 4개(`quic4`)다. 조건마다 200회다. `experiments/local/validate.py`가 실행하고 표를 만든다. 측정은 2026-12-01에 했다.
 
 | # | 조건 | Docker (ms) | 로컬 (ms) | 차이 (ms) | 성공 | 판정 |
 | --- | --- | --- | --- | --- | --- | --- |

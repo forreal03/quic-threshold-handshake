@@ -16,16 +16,16 @@ E3가 기준을 채우지 못했다. 계획서에 따라 이 기준의 주장("�
 
 ## 측정 환경과 방법
 
-- 서버: CPU 16코어 32스레드. 여러 사람이 쓰는 서버다. Docker 없이 `harness/run_local.py`로 측정했다(`docs/local-environment.md`). 프로세스 사이의 지연과 손실은 중계 프로그램 `qth-netproxy`가 넣는다.
+- 서버: CPU 16코어 32스레드. 여러 사람이 쓰는 서버다. Docker 없이 `experiments/run_local.py`로 측정했다(`docs/local-environment.md`). 프로세스 사이의 지연과 손실은 중계 프로그램 `qth-netproxy`가 넣는다.
 - CPU 배치: 서버와 coordinator 4,5, client 6,7, signer 9대에 CPU 하나씩(0,1,2,3,8,9,10,11,12), 중계 13~15. 동시 연결 50 이상이면 client에 코어를 더 준다.
 - 계산에 쓴 왕복 시간: Azure 공개값(`data/geo/rtt_azure.csv`). `L`은 20 ms, 같은 지역 signer까지는 2 ms다.
 - 조건마다 연결 200회다. 예열 연결 하나는 뺐다. E3는 1,000회씩 5번이다. 연결 시간은 client가 `quic.DialAddr`를 부르기 직전부터 그 함수가 돌아올 때까지의 시간이다(계획서의 "연결 시간").
-- 명령은 `harness/geo_campaign.py --runner local`이 만들고 돌렸다. 결과는 `harness/analyze_geo.py`로 모았다.
+- 명령은 `experiments/geo_campaign.py --runner local`이 만들고 돌렸다. 결과는 `analysis/analyze_geo.py`로 모았다.
 - 서명 방식은 같은 것끼리 비교한다. 키를 가진 서버가 쓸 수 있는 인증서 종류가 구현체마다 달라서(quic-go는 p256·ed25519·rsa, s2n-quic은 p256·rsa, aioquic과 quiche는 p256) 같은 방식이 없으면 p256 일반 서버와 비교하고 표에 "서명 방식이 다르다"고 적었다.
 
 ### 다른 사람이 서버를 쓸 때
 
-다른 프로세스가 CPU를 쓰면 연결 시간이 늘어난다. 그래서 두 가지를 했다. 기준은 `harness/geo_quiet.py`에 있다.
+다른 프로세스가 CPU를 쓰면 연결 시간이 늘어난다. 그래서 두 가지를 했다. 기준은 `experiments/geo_quiet.py`에 있다.
 
 - **남의 CPU 사용.** 측정을 돌리는 프로세스의 자손과 그 조상이 아닌 모든 프로세스가 1초 동안 쓴 CPU 시간을 코어 수로 센다. SMT 형제 스레드가 한 코어를 나눠 쓰므로 CPU 0~15만 보지 않고 32개 스레드 전체를 본다. 아무도 방해하지 않을 때 이 값은 0.12~0.41코어, 평균 0.23~0.27코어였다(다른 사용자의 터미널과 에이전트). 기준은 이 평균의 두세 배로 정했다.
 - **시작 전.** 남의 CPU 사용이 0.6코어 미만인 초가 5번 이어질 때까지 기다린다.
@@ -97,7 +97,7 @@ E4의 실패 40건은 aioquic의 동시 연결 100 조건에서만 나왔다(FRO
 
 쪼갬은 같은 서명 방식의 일반 서버보다 FROST에서 37%, threshold RSA에서 34% 짧다. 두 방식 모두 30%를 넘는다. 구현체 4개에서 같다.
 
-**계산값과의 차이.** 모든 조건의 측정값이 계산값보다 1.4~3.4 ms 길다. 일반 서버 키 한 곳은 위치마다 1.9 ms 안팎 길다. 이 값은 Docker의 `tc netem`에서도 같았다(아래 "두 환경의 비교"). 중계 프로그램 때문만은 아니다. FROST 쪼갬은 계산보다 2.3 ms 길어 5 ms 안에 든다(9/9곳). threshold RSA 쪼갬은 계산보다 7.2 ms 길어 5 ms 안에 드는 곳이 없다(0/9곳). 서명 지연 중앙값에서 `d_(t)(i)`를 뺀 추가 시간 `c`가 FROST에서 0.8 ms, threshold RSA에서 5.7 ms다. threshold RSA의 share 하나가 서명 CPU를 3.7 ms쯤 쓰기 때문이다(`docs/results-phase3-cores.md`의 앞선 측정과 같은 크기). 판정 기준 30%에는 영향이 없다.
+**계산값과의 차이.** 모든 조건의 측정값이 계산값보다 1.4~3.4 ms 길다. 일반 서버 키 한 곳은 위치마다 1.9 ms 안팎 길다. 이 값은 Docker의 `tc netem`에서도 같았다(아래 "두 환경의 비교"). 중계 프로그램 때문만은 아니다. FROST 쪼갬은 계산보다 2.3 ms 길어 5 ms 안에 든다(9/9곳). threshold RSA 쪼갬은 계산보다 7.2 ms 길어 5 ms 안에 드는 곳이 없다(0/9곳). 서명 지연 중앙값에서 `d_(t)(i)`를 뺀 추가 시간 `c`가 FROST에서 0.8 ms, threshold RSA에서 5.7 ms다. threshold RSA의 share 하나가 서명 CPU를 3.7 ms쯤 쓰기 때문이다(`archive/docs/results-phase3-cores.md`의 앞선 측정과 같은 크기). 판정 기준 30%에는 영향이 없다.
 
 **구현체별 차이.** 구현체 사이의 차이는 작다.
 
@@ -231,7 +231,7 @@ n=3에서는 t=2도 일반 서버보다 이득이 없고(-2.2%, -5.3%), n=5의 t
 
 - 일반 서버는 quic-go, quiche, s2n-quic이 100에서 6~10 ms 늘고(p256), aioquic은 37 ms 늘었다. RSA 인증서는 quic-go와 s2n-quic 모두 100에서 23~27 ms 늘었다.
 - FROST 쪼갬은 quic-go, quiche, s2n-quic이 100에서도 77~78 ms다(1에서 71 ms). aioquic은 10에서 288 ms, 100에서 3,954 ms다. aioquic의 100 조건에서는 4,000회 가운데 17회(FROST)와 23회(threshold RSA)가 실패했다.
-- threshold RSA 쪼갬은 100에서 341~360 ms로 길어진다(1에서 76 ms). signer 하나가 CPU 하나를 쓰고 share 하나가 3.7 ms를 써서, 100개가 몰리면 signer에서 차례를 기다리기 때문으로 보인다. 이것은 `docs/results-phase3-cores.md`의 처리율(CPU 1개에서 초당 264개)에서 짐작한 것이며 이 측정에서 확인하지 않았다.
+- threshold RSA 쪼갬은 100에서 341~360 ms로 길어진다(1에서 76 ms). signer 하나가 CPU 하나를 쓰고 share 하나가 3.7 ms를 써서, 100개가 몰리면 signer에서 차례를 기다리기 때문으로 보인다. 이것은 `archive/docs/results-phase3-cores.md`의 처리율(CPU 1개에서 초당 264개)에서 짐작한 것이며 이 측정에서 확인하지 않았다.
 - aioquic이 동시 10부터 느린 원인은 조사하지 않았다.
 
 ## E5. 한 지역이 멈춰도 계속되는가
@@ -261,7 +261,7 @@ n=3에서는 t=2도 일반 서버보다 이득이 없고(-2.2%, -5.3%), n=5의 t
 
 ## 두 환경의 비교
 
-이 서버에서 Docker를 쓸 수 있게 되어, E1의 조건 18개(quic-go, 사용자 위치 Canada Central·Germany West Central·Southeast Asia, 구성 네 가지, 조건마다 200회)를 Docker의 `tc netem`으로도 측정했다. `harness/run.py`와 `run_sign.py`를 고치지 않고 `sg docker -c`로 불렀다. 일반 서버는 P-256 인증서(`run.py`)이므로 local의 p256과 짝지었다. CPU 배치는 local과 같다(서버 4,5, client 6,7, signer 9대에 하나씩). 차이는 docker - local이다.
+이 서버에서 Docker를 쓸 수 있게 되어, E1의 조건 18개(quic-go, 사용자 위치 Canada Central·Germany West Central·Southeast Asia, 구성 네 가지, 조건마다 200회)를 Docker의 `tc netem`으로도 측정했다. `experiments/run.py`와 `run_sign.py`를 고치지 않고 `sg docker -c`로 불렀다. 일반 서버는 P-256 인증서(`run.py`)이므로 local의 p256과 짝지었다. CPU 배치는 local과 같다(서버 4,5, client 6,7, signer 9대에 하나씩). 차이는 docker - local이다.
 
 | 구성 | 구현체 | 사용자 위치 | 서명 방식 | 계산 (ms) | local 중앙값 (ms) | docker 중앙값 (ms) | 차이 docker - local (ms) | 성공 local / docker |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

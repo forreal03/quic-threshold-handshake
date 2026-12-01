@@ -14,7 +14,7 @@
 
 ## 연결 시간
 
-이 문서의 연결 시간은 client가 QUIC 연결을 맺는 데 걸린 시간이다. `harness/cmd/client/main.go`가 이렇게 측정한다.
+이 문서의 연결 시간은 client가 QUIC 연결을 맺는 데 걸린 시간이다. `src/cmd/client/main.go`가 이렇게 측정한다.
 
 - 시작: `quic.DialAddr`를 부르기 직전의 시각이다. 이 시각이 첫 Initial 패킷을 보내는 때다.
 - 끝: `quic.DialAddr`가 돌아온 직후의 시각이다. quic-go는 client 쪽 handshake가 끝나야 이 함수를 돌려준다(`HandshakeComplete`를 기다린다).
@@ -79,7 +79,7 @@ d_(t)(i) + c < d(i, K)
 1. 지역 간 왕복 시간 표. Azure 공개값이고, AWS 값은 확인용이다(`data/geo/`). 배치와 예측의 입력이다. 아홉 지역의 9x9 표라서 크기가 작다. 이 표 자체는 측정 대상이 아니다.
 2. 측정이 남기는 기록. 연결마다 한 줄, 서명마다 한 줄이다. 이 기록이 분석의 자료다.
 
-연결 기록(`client.jsonl`)의 필드는 이렇다. `harness/cmd/client/main.go`의 `record`다.
+연결 기록(`client.jsonl`)의 필드는 이렇다. `src/cmd/client/main.go`의 `record`다.
 
 | 필드 | 뜻 |
 | --- | --- |
@@ -90,7 +90,7 @@ d_(t)(i) + c < d(i, K)
 | `ok`, `err` | 성공 여부와 실패 이유 |
 | `odcid` | 연결 번호. qlog 파일 이름에 쓴다 |
 
-서명 기록(`server-trace.jsonl`)의 필드는 이렇다. `harness/internal/tsig/coordinator.go`의 `Trace`다.
+서명 기록(`server-trace.jsonl`)의 필드는 이렇다. `src/internal/tsig/coordinator.go`의 `Trace`다.
 
 | 필드 | 뜻 |
 | --- | --- |
@@ -112,7 +112,7 @@ E1의 기록 수는 이렇게 계산한다. 계산값이다.
 
 ## 측정 전 예측
 
-아래 값은 측정이 아니라 계산이다. `harness/placement.py`가 만든다.
+아래 값은 측정이 아니라 계산이다. `analysis/placement.py`가 만든다.
 
 - 지역 간 왕복 시간은 Azure 공개값을 쓴다. 2026년 7월 자료이고 세 대륙 아홉 지역이다. 출처는 `data/geo/README.md`에 있다.
 - `L`은 20 ms다.
@@ -138,7 +138,7 @@ E1의 기록 수는 이렇게 계산한다. 계산값이다.
 | 프랑크푸르트 | 117 ms | 47 ms |
 | 싱가포르 | 243 ms | 92 ms |
 
-소수 첫째 자리까지 쓴 값은 `python3 harness/placement.py data/geo/rtt_azure.csv configs`로 볼 수 있다.
+소수 첫째 자리까지 쓴 값은 `python3 analysis/placement.py data/geo/rtt_azure.csv configs`로 볼 수 있다.
 
 signer를 둔 지역 수 n을 바꾼 계산이다(`placement.py signers`). 평균이 가장 작은 지역 부분집합을 골랐다. 계산값이다.
 
@@ -174,7 +174,7 @@ signer를 둔 지역 수 n을 바꾼 계산이다(`placement.py signers`). 평�
 - 구현체: quic-go, quiche, s2n-quic, aioquic
 - 서명 방식: FROST(Ed25519)와 threshold RSA. 일반 서버와 키 서버는 보통의 Ed25519와 RSA를 쓴다.
 - 반복: 중앙값 실험은 조건마다 200회, 꼬리 실험은 1,000회씩 5회
-- 정확성: 모든 서명이 표준 검증을 통과하고 연결이 전부 성공해야 한다. coordinator가 서명마다 표준 라이브러리로 검증하고(`harness/internal/tsig/coordinator.go`의 `verify`), 통과하지 못하면 오류로 센다. FROST의 nonce를 두 번 쓰지 않는 것은 아래 "nonce를 한 번만 쓴다"에서 코드를 읽어 확인한 것만 적는다.
+- 정확성: 모든 서명이 표준 검증을 통과하고 연결이 전부 성공해야 한다. coordinator가 서명마다 표준 라이브러리로 검증하고(`src/internal/tsig/coordinator.go`의 `verify`), 통과하지 못하면 오류로 센다. FROST의 nonce를 두 번 쓰지 않는 것은 아래 "nonce를 한 번만 쓴다"에서 코드를 읽어 확인한 것만 적는다.
 - 계산에 쓴 왕복 시간을 그대로 넣는다. client와 서버 사이는 `L`이고, 서버와 signer 사이는 지역 간 왕복 시간이다. 지연은 컨테이너 안에서 `tc netem`으로 넣는다.
 
 ### 측정 방법
@@ -183,8 +183,8 @@ E1은 사용자 위치마다 다음 값으로 연결을 측정한다.
 
 | 구성 | client와 서버 사이 | 서버와 signer 사이 | 실행기 |
 | --- | --- | --- | --- |
-| 일반 서버 | `L + d(i, K)` (i = K이면 `L`) | 없음. 서버가 키를 가진다 | `harness/run.py` 또는 `run_local.py inject` |
-| 근처 서버 + 키 서버 | `L` | `d(i, K)` (i = K이면 2 ms) | `harness/run_sign.py handshake` 또는 `run_local.py sign handshake` |
+| 일반 서버 | `L + d(i, K)` (i = K이면 `L`) | 없음. 서버가 키를 가진다 | `experiments/run.py` 또는 `run_local.py inject` |
+| 근처 서버 + 키 서버 | `L` | `d(i, K)` (i = K이면 2 ms) | `experiments/run_sign.py handshake` 또는 `run_local.py sign handshake` |
 | 쪼갬 | `L` | signer 9대 각각까지의 왕복. 같은 지역은 2 ms | 위와 같다 |
 | 일반 서버 3곳 복사 | `L + min d(i, k)` | 없음 | 일반 서버와 같다 |
 
@@ -214,7 +214,7 @@ E1은 사용자 위치마다 다음 값으로 연결을 측정한다.
 
 서명 방식이 다른 비교의 오차 크기는 quic-go에서 잰다. 같은 서버에서 인증서 종류만 바꾸었을 때의 연결 시간 차이다(결과 보고서의 "일반 서버의 인증서 종류" 표). `--runner docker`의 `run.py`는 P-256 인증서만 만든다. 이때 일반 서버의 서명 방식은 `p256`이고 쪼갬과 서명 방식이 다르다. 결과 표에 `p256`이라고 적는다. `run.py`는 고치지 않는다.
 
-명령은 `harness/geo_campaign.py`가 만든다. 같은 명령에 계산 예측값을 붙여 `predictions.csv`에 둔다. 결과는 `harness/analyze_geo.py`가 한 표로 모은다.
+명령은 `experiments/geo_campaign.py`가 만든다. 같은 명령에 계산 예측값을 붙여 `predictions.csv`에 둔다. 결과는 `analysis/analyze_geo.py`가 한 표로 모은다.
 
 E2는 같은 도구에서 t 목록, 복사 곳 수, signer를 둔 지역 수만 바꾼다. 이 실험이 위의 이기는 조건 `d_(t)(i) + c < d(i, K)`가 깨지는 곳을 찾는다. signer 수를 바꾸는 것(`--signer-counts 3,5,7,9`)은 수업의 "vary workers"에 해당한다. 다만 여기서 n이 바뀌면 처리량이 아니라 거리가 바뀐다. n이 9보다 작으면 `placement.py`가 고른 지역(크기 n인 부분집합 가운데 평균이 가장 작은 것)에만 signer를 두고, 이때 t는 2와 3만 쓴다(`--subset-ts`). 사용자와 키 없는 서버는 아홉 지역 모두에 있다. 자기 지역에 signer가 없으면 같은 지역 2 ms 항목이 없다. E3는 `--losses`와 여유 signer 수를, E4는 `--conc`를 바꾼다.
 
@@ -274,12 +274,12 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 
 FROST에서 같은 nonce로 서명을 두 번 만들면 키 조각이 드러난다. 코드를 읽어 확인한 것은 다음과 같다. 사전 계산 풀을 쓰는 FROST(`frost:t:n:pre`)가 대상이다.
 
-- signer는 요청마다 FROST library(`bytemare/frost`)의 `Commit`으로 nonce를 새로 만든다(`harness/internal/tsig/signer.go` 151행). 이 저장소의 코드는 nonce를 정하는 `HidingRandom`과 `BindingRandom`을 쓰지 않는다. library가 난수로 만든다.
+- signer는 요청마다 FROST library(`bytemare/frost`)의 `Commit`으로 nonce를 새로 만든다(`src/internal/tsig/signer.go` 151행). 이 저장소의 코드는 nonce를 정하는 `HidingRandom`과 `BindingRandom`을 쓰지 않는다. library가 난수로 만든다.
 - 서명 share를 만드는 `Sign`은 share를 만든 뒤 그 nonce를 0으로 지우고 기록에서 뺀다(library의 `signer.go` 147행과 70~77행). 같은 commitment로 두 번째 `Sign`을 부르면 "알 수 없는 commitment"라는 오류가 난다(같은 파일 210~214행, 107행의 설명). signer의 `Commit`과 `Sign`은 같은 lock(`frostMu`) 안에서 돌아서 두 요청이 동시에 같은 nonce를 쓰지 못한다(`signer.go` 137행).
 - coordinator는 풀에서 commitment를 꺼내면 그것을 풀에 되돌려 놓지 않는다. 채널에서 꺼내는 것이 한 번뿐이다(`coordinator.go` 624행, `hedge.go` 41행). 서명이 실패해도 같은 commitment로 sign 요청을 다시 보내는 코드는 없다. 다시 보내는 곳은 0-RTT를 서버가 거절한 뒤의 재전송뿐이고(`transport.go` 358행), 거절된 요청은 처리되지 않은 것이다.
 - 여유 요청(hedge)에서는 한 signer가 세션마다 다른 commitment를 받는다. 세션마다 쓴 개수 `used[i]`를 올려 가며 하나씩 나눠 주고 세션은 한 번만 시작한다(`hedge.go` 174~184행).
-- 시험은 이 저장소의 `harness/internal/tsig/tsig_test.go`에 있는 것 가운데 두 가지다. `TestSignaturesVerifyWithStandardLibrary`는 사전 계산 풀과 여유 요청을 포함한 FROST 서명 모두를 표준 라이브러리로 검증한다. 이 서버에서 통과했다(200초). `TestFrostKeepsCommitmentAndSignOnOneShard`는 풀보다 많은 서명 40개를 process 여럿인 signer에 보내 오류가 없는지 본다. 이 서버에서 통과했다.
-- 같은 commitment로 두 번째 서명 요청을 거절하는지는 `harness/internal/tsig/nonce_reuse_test.go`의 `TestFrostRefusesSecondSignWithSameCommitment`가 확인한다. 두 번째 요청이 같은 메시지든 다른 메시지든 signer가 거절하고, 새 commitment로 보낸 요청은 서명을 만든다. 이 시험은 측정이 돌지 않을 때만 실행한다. 이 서버에서 통과했다.
+- 시험은 이 저장소의 `src/internal/tsig/tsig_test.go`에 있는 것 가운데 두 가지다. `TestSignaturesVerifyWithStandardLibrary`는 사전 계산 풀과 여유 요청을 포함한 FROST 서명 모두를 표준 라이브러리로 검증한다. 이 서버에서 통과했다(200초). `TestFrostKeepsCommitmentAndSignOnOneShard`는 풀보다 많은 서명 40개를 process 여럿인 signer에 보내 오류가 없는지 본다. 이 서버에서 통과했다.
+- 같은 commitment로 두 번째 서명 요청을 거절하는지는 `src/internal/tsig/nonce_reuse_test.go`의 `TestFrostRefusesSecondSignWithSameCommitment`가 확인한다. 두 번째 요청이 같은 메시지든 다른 메시지든 signer가 거절하고, 새 commitment로 보낸 요청은 서명을 만든다. 이 시험은 측정이 돌지 않을 때만 실행한다. 이 서버에서 통과했다.
 
 ## 수업 개념과의 대응
 
@@ -294,7 +294,7 @@ FROST에서 같은 nonce로 서명을 두 번 만들면 키 조각이 드러난�
 | signer 안의 락 병목과 코어당 프로세스 | Shared data와 lock (W4–5), Threads (W3) | 이전 단계 |
 | 문턱 규칙 | 강의 12의 majority protocol과 닮았다. 같은 것은 아니다 | E5 |
 
-이전 단계의 코어 수 측정(`docs/results-phase3-cores.md`, `results-phase3-scaling.md`)은 이런 조건이었다. rate를 찾은 단계에서 signer는 2대, t=2이고 서명 하나의 일은 같다. signer의 CPU만 1, 2, 4개로 바꿨다. 값은 유지된 가장 큰 rate(초당 서명 수)이고, 고정된 일이 끝나는 시간이 아니다. 그래서 speedup은 처리율의 비다. FROST에서 "CPU마다 process 하나"로 나눈 조건은 process 수도 함께 바뀐다. coordinator는 process 8개로 고정했다.
+이전 단계의 코어 수 측정(`archive/docs/results-phase3-cores.md`, `results-phase3-scaling.md`)은 이런 조건이었다. rate를 찾은 단계에서 signer는 2대, t=2이고 서명 하나의 일은 같다. signer의 CPU만 1, 2, 4개로 바꿨다. 값은 유지된 가장 큰 rate(초당 서명 수)이고, 고정된 일이 끝나는 시간이 아니다. 그래서 speedup은 처리율의 비다. FROST에서 "CPU마다 process 하나"로 나눈 조건은 process 수도 함께 바뀐다. coordinator는 process 8개로 고정했다.
 
 쓰는 낱말에서 주의할 것은 셋이다.
 

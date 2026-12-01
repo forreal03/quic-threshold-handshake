@@ -1,6 +1,6 @@
 # Phase 3 결과: 부하를 보는 signer 선택과 signer 수에 따른 처리율
 
-측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "부하를 보는 signer 선택: 계획과 예측"과 "첫 결과와 좁힌 측정의 예측"에 있다. 원자료는 `results/2026-11-29-signer-load`에 있고, 집계는 `harness/analyze_load.py`가 한다.
+측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "부하를 보는 signer 선택: 계획과 예측"과 "첫 결과와 좁힌 측정의 예측"에 있다. 원자료는 `archive/results/2026-11-29-signer-load`에 있고, 집계는 `archive/scripts/analyze_load.py`가 한다.
 
 ## 1. 배경과 방법
 
@@ -14,13 +14,13 @@ coordinator는 signer마다 다음 값을 구하고 값이 작은 t개를 고른
 RTT 추정 + (그 signer에 보내고 아직 답을 받지 못한 share 요청 수 + 1) × share 계산 시간
 ```
 
-고를 때 그 signer의 요청 수를 올리고 답이 오면 내린다. 올리는 일과 고르는 일은 한 lock 안에서 하므로, 동시에 시작한 서명들이 같은 signer로 몰리지 않는다. share 계산 시간은 signer가 보고한 값의 최근 최솟값이다. 걸린 요청이 없으면 RTT 추정이 작은 순서가 되고, 가까운 signer에 요청이 쌓이면 먼 signer가 선택된다. share가 signer마다 독립인 threshold RSA에서만 쓴다(`harness/internal/tsig/coordinator.go`).
+고를 때 그 signer의 요청 수를 올리고 답이 오면 내린다. 올리는 일과 고르는 일은 한 lock 안에서 하므로, 동시에 시작한 서명들이 같은 signer로 몰리지 않는다. share 계산 시간은 signer가 보고한 값의 최근 최솟값이다. 걸린 요청이 없으면 RTT 추정이 작은 순서가 되고, 가까운 signer에 요청이 쌓이면 먼 signer가 선택된다. share가 signer마다 독립인 threshold RSA에서만 쓴다(`src/internal/tsig/coordinator.go`).
 
 서버 묶음에 요청을 나눌 때 걸린 요청 수와 지연을 함께 보는 방식은 C3와 Prequal이 쓰는 것과 같은 계열이다. 이 정책은 그 가운데 가장 단순한 형태이며 두 system의 구현을 옮긴 것이 아니다.
 
 ### 1.2 측정 환경
 
-지금까지의 측정 host가 아닌 다른 host에서 측정했다. 앞선 host는 다른 작업으로 1분 load average가 15였다. 이 host는 CPU가 16 core, 32 thread이고 측정을 시작할 때 1분 load average가 0.4였다. Docker와 netem을 쓸 권한이 없어 방법이 다르다(`harness/run_procs.py`).
+지금까지의 측정 host가 아닌 다른 host에서 측정했다. 앞선 host는 다른 작업으로 1분 load average가 15였다. 이 host는 CPU가 16 core, 32 thread이고 측정을 시작할 때 1분 load average가 0.4였다. Docker와 netem을 쓸 권한이 없어 방법이 다르다(`experiments/run_procs.py`).
 
 | 항목 | 이 측정 | 앞선 측정 |
 | --- | --- | --- |

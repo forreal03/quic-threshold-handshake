@@ -1,6 +1,6 @@
 # Phase 3 결과: signer 연결 수
 
-측정일은 2026년 11월 14일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `results/2026-11-14-conn-pool-*`에 있다.
+측정일은 2026년 11월 14일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `archive/results/2026-11-14-conn-pool-*`에 있다.
 
 > 2026년 11월 18일 수정. 5절에서 "연결 하나에 몰린 요청"이 느려지는 원인을 손실 하나를 함께 기다리는 것으로만 설명했다. signer 연결에 QUIC을 쓴 이후 측정에서, 전달 순서가 stream마다 독립인 연결에서도 같은 지연이 나타났고 그 원인은 손실로 줄어든 congestion window였다. TCP에서 두 원인의 몫은 나누지 못했다. 이 문서의 측정값과 "연결을 늘리면 중앙값이 돌아오고 TCP에서는 nudge가 함께 필요하다"는 결과는 그대로다. 근거는 [results-phase3-signer-transport.md](results-phase3-signer-transport.md) 5.3절과 5.4절에 있다.
 

@@ -72,7 +72,7 @@ flowchart LR
 
 QUIC Interop Runner[17]는 쓰지 않는다. 서명 hook을 바꾼 서버를 직접 build해야 해서 공개된 구현체 image를 그대로 쓸 수 없고, Interop Runner가 요구하는 Wireshark 4.5 이상이 host에 없기 때문이다. 같은 도구로 8개 구현체의 handshake를 비교한 선행 측정[16]과는 링크 emulation 방식이 다르다.
 
-계측은 세 곳에서 한다. client는 handshake마다 소요 시간과 qlog를 남긴다. 서버는 구현체가 지원하면 qlog를 남긴다. coordinator와 signer는 요청 수신, 계산 시작, 계산 종료, 응답 송신 시각을 기록한다. 모든 container가 한 host에 있으므로 host clock 하나를 기준으로 삼는다. 실행 스크립트는 `harness/run.py`, 집계 스크립트는 `harness/analyze.py`다.
+계측은 세 곳에서 한다. client는 handshake마다 소요 시간과 qlog를 남긴다. 서버는 구현체가 지원하면 qlog를 남긴다. coordinator와 signer는 요청 수신, 계산 시작, 계산 종료, 응답 송신 시각을 기록한다. 모든 container가 한 host에 있으므로 host clock 하나를 기준으로 삼는다. 실행 스크립트는 `experiments/run.py`, 집계 스크립트는 `analysis/analyze.py`다.
 
 ## 3. 단계
 
@@ -100,7 +100,7 @@ pilot 측정([results-phase1-pilot.md](results-phase1-pilot.md))은 RTT_c 20 ms,
 signer 서비스와 coordinator를 만들어 RQ2에 답하고, Phase 1의 결과가 실제 서명 지연에서도 유지되는지 확인한다.
 
 - signature scheme의 순서: FROST(Ed25519), Shoup threshold RSA, threshold ECDSA 순으로 붙였다.
-- 구현: signer 서비스와 coordinator는 Go package `harness/internal/tsig`에 있다. FROST는 `github.com/bytemare/frost`, Shoup threshold RSA는 Cloudflare CIRCL의 `tss/rsa`[9], threshold ECDSA는 coinbase/kryptology의 GG20을 쓴다. coordinator와 signer는 TCP, TLS 1.3, QUIC 중 하나로 통신한다. 선정 이유와 구현 결정은 [worklog.md](worklog.md)에 있다. threshold ECDSA library는 과거 key 추출 취약점이 여러 번 보고됐고[21], 고른 library는 갱신이 멈춘 상태여서 지연 측정에만 쓴다.
+- 구현: signer 서비스와 coordinator는 Go package `src/internal/tsig`에 있다. FROST는 `github.com/bytemare/frost`, Shoup threshold RSA는 Cloudflare CIRCL의 `tss/rsa`[9], threshold ECDSA는 coinbase/kryptology의 GG20을 쓴다. coordinator와 signer는 TCP, TLS 1.3, QUIC 중 하나로 통신한다. 선정 이유와 구현 결정은 [worklog.md](worklog.md)에 있다. threshold ECDSA library는 과거 key 추출 취약점이 여러 번 보고됐고[21], 고른 library는 갱신이 멈춘 상태여서 지연 측정에만 쓴다.
 - 측정: 1절의 서명·네트워크 변인에 대해 D_sign과 그 분해를 측정하고, 대표 조건에서 T_hs를 함께 측정한다.
 - 종료 조건: scheme별 D_sign 분해 결과를 얻고, 가설 H2의 예측이 맞았는지 판정한다. Phase 1의 T_hs 곡선에 실제 D_sign을 대입한 값과 실측 T_hs의 차이를 보고한다.
 

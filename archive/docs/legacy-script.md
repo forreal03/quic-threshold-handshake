@@ -1,10 +1,10 @@
 # 발표 대본
 
-빅데이터처리 term project 발표에 쓰는 대본이다. 발표 시간 10분에 맞추었고, 절마다 슬라이드에 넣을 내용과 말할 문장을 함께 적었다. 수치의 근거는 [docs/results-summary.md](docs/results-summary.md)와 [논문 초안](paper/paper.md)에 있다.
+빅데이터처리 term project 발표에 쓰는 대본이다. 발표 시간 10분에 맞추었고, 절마다 슬라이드에 넣을 내용과 말할 문장을 함께 적었다. 수치의 근거는 [archive/docs/results-summary.md](results-summary.md)와 [논문 초안](../paper/paper.md)에 있다.
 
 ## 읽는 법
 
-- "슬라이드"는 그 절의 화면에 넣을 내용이다. 그림 파일은 `paper/figures/`에 PNG와 PDF로 있다.
+- "슬라이드"는 그 절의 화면에 넣을 내용이다. 그림 파일은 `archive/paper/figures/`에 PNG와 PDF로 있다.
 - "대본"은 그대로 읽을 수 있게 쓴 문장이다. "(생략 가능)" 문장을 뺀 분량이 공백을 빼고 약 2,960자이며, 분당 300자 속도로 9분 50초쯤이다. 여유가 10초뿐이므로 연습에서 시간을 재 본다. "ms"는 "밀리초"로 읽는다.
 - "조건"은 대본의 수치가 나온 측정 조건이다. 슬라이드 각주와 질문 답변에 쓴다.
 - "(생략 가능)"으로 표시한 문장은 모두 읽으면 11분 5초다. 시간을 재 보고 남을 때만 넣는다. 아래의 시간은 이 문장들을 뺀 값이다.
@@ -55,7 +55,7 @@
 
 ## 1. 무엇을 했는가 (0:40)
 
-슬라이드: 제목, 한 문장 요약, 구성도(`paper/figures/system.png`), overhead 세 가지(통신, 동기화, load imbalance).
+슬라이드: 제목, 한 문장 요약, 구성도(`archive/paper/figures/system.png`), overhead 세 가지(통신, 동기화, load imbalance).
 
 대본:
 
@@ -110,7 +110,7 @@
 
 ## 5. 실험 설계 (0:30)
 
-슬라이드: 구성도(`paper/figures/system.png`) 옆에 변인과 지표.
+슬라이드: 구성도(`archive/paper/figures/system.png`) 옆에 변인과 지표.
 
 | 구분 | 내용 |
 | --- | --- |
@@ -155,7 +155,7 @@
 
 ### 7.1 통신 overhead: 서명 지연은 그대로 더해진다 (0:45)
 
-슬라이드: `paper/figures/additivity.png`. 제목은 "handshake 시간 = 원래 시간 + 서명 지연". 아래 표.
+슬라이드: `archive/paper/figures/additivity.png`. 제목은 "handshake 시간 = 원래 시간 + 서명 지연". 아래 표.
 
 | 서명 방식 | 서명 지연(signer 왕복 5 ms) | 브라우저 연결 |
 | --- | --- | --- |
@@ -175,11 +175,11 @@
 
 - 더해지는 것을 잰 조건은 주입한 지연 1~1,200 ms, client와 서버 사이 왕복 지연 1, 20, 100 ms, 구현체 4종, client 구현체 2종이다. 중앙값 기준이다.
 - 서명 지연은 (3, 5) 구성, 손실 없음. threshold ECDSA의 처리율은 presignature를 채우는 시간으로 계산한 값이며 직접 잰 값이 아니다. 쓴 library는 갱신이 멈춘 GG20 구현이다.
-- 브라우저 연결은 측정 환경과 별도로 확인했다([results/2026-11-29-browser-check](results/2026-11-29-browser-check/README.md)). threshold RSA (3, 5) 인증서로는 Safari가 쓰는 Apple의 네트워크 스택이 TLS 1.3(TCP)과 QUIC(HTTP/3)으로, Chromium 계열 브라우저가 TLS 1.3(TCP)으로 연결됐다. FROST 인증서로는 둘 다 서명 방식 협상에서 실패했다. Chromium의 QUIC 연결은 확인하지 못했다. 공개 CA도 Ed25519 인증서를 발급하지 않는다.
+- 브라우저 연결은 측정 환경과 별도로 확인했다([archive/results/2026-11-29-browser-check](../results/2026-11-29-browser-check/README.md)). threshold RSA (3, 5) 인증서로는 Safari가 쓰는 Apple의 네트워크 스택이 TLS 1.3(TCP)과 QUIC(HTTP/3)으로, Chromium 계열 브라우저가 TLS 1.3(TCP)으로 연결됐다. FROST 인증서로는 둘 다 서명 방식 협상에서 실패했다. Chromium의 QUIC 연결은 확인하지 못했다. 공개 CA도 Ed25519 인증서를 발급하지 않는다.
 
 ### 7.2 동기화: 한 번에 하나만 진행되는 구현체 (0:30)
 
-슬라이드: `paper/figures/concurrency.png`.
+슬라이드: `archive/paper/figures/concurrency.png`.
 
 대본:
 
@@ -187,11 +187,11 @@
 >
 > (생략 가능) client 쪽 링크에 손실이 있을 때도 차이가 났습니다. 손실을 겪은 handshake가 구현체에 따라 약 60 ms, 200 ms, 1초씩 더 걸렸고, 이 크기는 서명 지연이 아니라 구현체의 손실 복구 동작에 따라 정해졌습니다.
 
-조건: 동시 측정은 주입한 지연 50 ms, 왕복 지연 20 ms, 중앙값(aioquic 3,228 ms, 나머지 72.3~74.4 ms)이다. aioquic의 처리율은 서명 지연 0, 5, 20 ms에서 초당 약 640, 157, 47개로, 서명 지연에 1.6 ms를 더한 값의 역수였다. aioquic에 lock이 있다는 뜻이 아니다. event loop가 서명을 기다리는 동안 다른 연결을 처리하지 못한다는 점이 lock 하나를 모두가 기다리는 것과 같은 모양이라는 비유다. 손실 측정은 client 링크 손실률 2%, 왕복 지연 20 ms, 조건당 handshake 2,000회다(`paper/figures/clientloss.png`). 150 ms 넘게 늦어진 비율은 quic-go 1.70~2.45%(약 200 ms), s2n-quic 1.80~2.50%(약 1초), quiche 0.25~0.40%다. 약 60 ms는 client가 RTT 표본을 얻은 뒤에 손실이 복구된 경우이며 주로 quiche와 aioquic에서 나타났다.
+조건: 동시 측정은 주입한 지연 50 ms, 왕복 지연 20 ms, 중앙값(aioquic 3,228 ms, 나머지 72.3~74.4 ms)이다. aioquic의 처리율은 서명 지연 0, 5, 20 ms에서 초당 약 640, 157, 47개로, 서명 지연에 1.6 ms를 더한 값의 역수였다. aioquic에 lock이 있다는 뜻이 아니다. event loop가 서명을 기다리는 동안 다른 연결을 처리하지 못한다는 점이 lock 하나를 모두가 기다리는 것과 같은 모양이라는 비유다. 손실 측정은 client 링크 손실률 2%, 왕복 지연 20 ms, 조건당 handshake 2,000회다(`archive/paper/figures/clientloss.png`). 150 ms 넘게 늦어진 비율은 quic-go 1.70~2.45%(약 200 ms), s2n-quic 1.80~2.50%(약 1초), quiche 0.25~0.40%다. 약 60 ms는 client가 RTT 표본을 얻은 뒤에 손실이 복구된 경우이며 주로 quiche와 aioquic에서 나타났다.
 
 ### 7.3 꼬리 지연: 여유 signer에 함께 요청한다 (1:20)
 
-슬라이드 1: `paper/figures/policies.png`와 아래 표.
+슬라이드 1: `archive/paper/figures/policies.png`와 아래 표.
 
 | 정책(t = 3, 배치 2-2-1) | 서명 지연 p99 | handshake 시간 p99 | 서명당 부분 서명 계산 |
 | --- | --- | --- | --- |
@@ -199,7 +199,7 @@
 | hedge, 4대 | 28.6 ms | 55.5 ms | 12개 |
 | hedge, 5대 | 26.5 ms | 57.1 ms | 30개 |
 
-슬라이드 2: `paper/figures/events.png`. 제목은 "signer 한 대가 멈추면".
+슬라이드 2: `archive/paper/figures/events.png`. 제목은 "signer 한 대가 멈추면".
 
 대본:
 
@@ -221,13 +221,13 @@
 - handshake 시간은 quic-go 서버, client 왕복 지연 20 ms, 1,000회씩 5회의 값이다. hedge 4대와 5대는 신뢰구간이 겹쳐 순위를 말할 수 없다. hedge 5대는 host에 다른 부하가 있던 때에 쟀다.
 - threshold RSA는 같은 배치의 5회 반복 값이다. 가까운 3대만 쓰면 89.6 ± 8.8 ms, 5대에 요청해 먼저 온 3개를 쓰면 32.4 ± 10.4 ms, 여기에 응답이 늦은 연결로 ping을 보내는 보조 기법을 더하면 25.7 ± 1.1 ms다. handshake 시간의 p99는 95.8 ms에서 48.6 ms로 줄었다. threshold RSA의 부분 서명은 signer마다 독립이어서 5대에 요청해도 5개만 계산한다. FROST의 부분 서명은 참여하는 signer 집합에 묶여 있어 집합마다 따로 계산한다.
 - 장애 실험은 배치가 다르다. signer의 왕복 지연이 50, 5, 100, 1, 20 ms이고, 초당 20개씩 40초 동안 handshake를 시작하면서 15초에 signer 한 대를 종료했다. 이후의 handshake 500개가 대상이다. 가까운 3대만 쓰는 정책이 실패한 것은 응답이 끊긴 signer를 선택에서 빼는 기능을 구현하지 않았기 때문이다.
-- hedge가 처리율을 낮추는 크기는 다른 host에서 loss 없이 잰 값이다([docs/results-phase3-scaling.md](docs/results-phase3-scaling.md)). 같은 배치에서 버틴 handshake rate가 가까운 3대만 쓰는 정책에서 초당 5,661 ± 108개, hedge 5대에서 1,119 ± 18개였다(다섯 번의 평균과 95% 신뢰구간). signer마다 process를 둘로 나누면 2,172 ± 15개였다. signer에 CPU만 더 주면 1,090 ± 8개로 그대로였다.
+- hedge가 처리율을 낮추는 크기는 다른 host에서 loss 없이 잰 값이다([archive/docs/results-phase3-scaling.md](results-phase3-scaling.md)). 같은 배치에서 버틴 handshake rate가 가까운 3대만 쓰는 정책에서 초당 5,661 ± 108개, hedge 5대에서 1,119 ± 18개였다(다섯 번의 평균과 95% 신뢰구간). signer마다 process를 둘로 나누면 2,172 ± 15개였다. signer에 CPU만 더 주면 1,090 ± 8개로 그대로였다.
 - t = 4에서 정책 네 가지의 p99는 78.0~88.5 ms이고 신뢰구간이 서로 겹친다.
 - 지연 모델은 새 배치의 여섯 경우 모두에서 실제로 가장 좋았던 정책을 1순위 후보에 넣었다. "가장 낮은 p99는 여유 signer의 위치가 정한다"는 규칙은 여섯 가운데 넷만 맞아 미리 정한 기준(다섯)에 못 미쳤다.
 
 ### 7.4 load imbalance: 밀린 요청을 보고 고른다 (0:50)
 
-슬라이드: `paper/figures/load.png`의 (a)와 아래 표.
+슬라이드: `archive/paper/figures/load.png`의 (a)와 아래 표.
 
 | signer 수(t = 3) | 지금까지의 정책이 버틴 rate | 밀린 요청을 보고 고르는 정책이 버틴 rate | efficiency |
 | --- | --- | --- | --- |
@@ -245,7 +245,7 @@
 
 조건:
 
-- threshold RSA, signer까지의 왕복은 모두 5 ms, loss 없음([docs/results-phase3-load.md](docs/results-phase3-load.md)). signer마다 물리 core 하나를 주었다.
+- threshold RSA, signer까지의 왕복은 모두 5 ms, loss 없음([archive/docs/results-phase3-load.md](results-phase3-load.md)). signer마다 물리 core 하나를 주었다.
 - "버틴다"는 10초 동안 handshake가 모두 성공하고 마지막 2초의 handshake 시간 중앙값이 처음 2초보다 50 ms 넘게 길지 않은 것이다. 두 번 재서 둘 다 버틴 가장 큰 rate를 적었다.
 - efficiency는 3대일 때의 rate를 기준으로, 5대와 7대의 rate를 5 / 3배와 7 / 3배로 나눈 값이다. 3대일 때는 고를 signer가 없어 정책이 모두 같다. 270개는 한 번의 측정에서 기준에 거의 닿은 경계값이다.
 - 지금까지의 정책(fastest, first)은 5대와 7대에서 초당 241~243개와 285~287개 두 rate만 쟀다. 그 사이의 한계는 재지 않았다.
@@ -255,7 +255,7 @@
 
 ### 7.5 동기화: lock 하나를 process로 나눈다 (1:00)
 
-슬라이드: `paper/figures/scaling.png`의 (a)와 아래 표.
+슬라이드: `archive/paper/figures/scaling.png`의 (a)와 아래 표.
 
 | signer 한 대 | CPU 1개 | CPU 2개 | CPU 4개 | speedup(4개) | efficiency(4개) |
 | --- | --- | --- | --- | --- | --- |
@@ -273,7 +273,7 @@
 
 조건:
 
-- 다섯 번 잰 평균이다([docs/results-phase3-scaling.md](docs/results-phase3-scaling.md)). 95% 신뢰구간은 threshold RSA가 ± 3, ± 22, ± 6개, FROST의 process 하나가 ± 70, ± 46, ± 46개, process를 나눈 쪽이 ± 92, ± 369개다. speedup은 3.79 ± 0.06, 1.05 ± 0.01, 3.73 ± 0.06이다.
+- 다섯 번 잰 평균이다([archive/docs/results-phase3-scaling.md](results-phase3-scaling.md)). 95% 신뢰구간은 threshold RSA가 ± 3, ± 22, ± 6개, FROST의 process 하나가 ± 70, ± 46, ± 46개, process를 나눈 쪽이 ± 92, ± 369개다. speedup은 3.79 ± 0.06, 1.05 ± 0.01, 3.73 ± 0.06이다.
 - threshold RSA는 QUIC 서버와 client를 붙여 handshake로 잰 값이다(signer 2대, t = 2, signer의 지연 0 ms). 서명 요청만 보내서 재면 264, 496, 989개로 같았다. FROST는 서명 요청만 보낸 값이어서 7.4절의 값과 단위가 다르다.
 - 한계는 구간으로 쟀다. 표의 값은 버틴 가장 큰 rate이고, 그보다 1.6~3.3% 높은 rate는 버티지 못했다. 여섯 번 재서, 측정과 무관한 부하가 있던 한 번을 뺐다.
 - lock은 직접 쟀다. signer가 서명 하나에 lock을 쥔 시간이 signer CPU 시간의 0.94배였고, CPU 2개와 4개에서는 lock이 쉬지 않았다(점유율 1.00~1.02). process가 하나일 때 signer는 CPU 4개 가운데 1.27~1.29개만 썼다.
@@ -282,7 +282,7 @@
 
 ### 7.6 미리 계산해 두기: 한 번에 채우는 양 (0:40)
 
-슬라이드: `paper/figures/cores.png`의 (b)와 아래 표.
+슬라이드: `archive/paper/figures/cores.png`의 (b)와 아래 표.
 
 | pool(signer당) | 한 번에 채우는 양 | 값이 모자란 서명 | 서명 지연 p99 |
 | --- | --- | --- | --- |

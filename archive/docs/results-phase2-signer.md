@@ -1,6 +1,6 @@
 # Phase 2 결과: threshold signer
 
-측정일은 2026년 11월 13일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 가설은 같은 문서 5절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `results/2026-11-13-phase2-*`에 있다.
+측정일은 2026년 11월 13일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 가설은 같은 문서 5절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `archive/results/2026-11-13-phase2-*`에 있다.
 
 ## 1. 측정 조건
 

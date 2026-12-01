@@ -1,6 +1,6 @@
 # Phase 1 결과: s2n-quic 서버와 두 번째 client
 
-측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "남은 측정의 예측"에 있다. 원자료는 `results/2026-11-18-p1-s2n`, `results/2026-11-18-client-s2n`에 있다.
+측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "남은 측정의 예측"에 있다. 원자료는 `archive/results/2026-11-18-p1-s2n`, `archive/results/2026-11-18-client-s2n`에 있다.
 
 ## 1. 배경과 방법
 

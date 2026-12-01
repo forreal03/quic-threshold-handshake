@@ -150,7 +150,7 @@ CPU 16코어 32스레드, 여러 사람이 함께 쓰는 서버다. CPU 번호 c
 - 연결 시간에 넣지 않는 것: 연결을 닫는 시간과, 측정 전에 한 번 하는 예열 연결이다.
 - 주소는 IP라서 이름 풀이가 없다. 세션 재개나 0-RTT를 쓰지 않는다. 연결마다 handshake 전체를 한다.
 - 실패한 연결도 기록한다(`ok`가 거짓). 제한 시간은 30초다. 중앙값은 성공한 연결에서 구한다. 성공률이 판정 기준인 E5와 E4의 실패 수는 따로 센다.
-- 정확성: 모든 연결이 성공해야 하고, 모든 서명이 표준 라이브러리 검증을 통과해야 한다. coordinator가 서명마다 검증하고(`harness/internal/tsig/coordinator.go`의 `verify`), 통과하지 못하면 오류로 센다.
+- 정확성: 모든 연결이 성공해야 하고, 모든 서명이 표준 라이브러리 검증을 통과해야 한다. coordinator가 서명마다 검증하고(`src/internal/tsig/coordinator.go`의 `verify`), 통과하지 못하면 오류로 센다.
 
 ### 서명 시간이 연결 시간에 들어 있다
 
@@ -172,7 +172,7 @@ QUIC에서 서버가 인증서 서명을 기다리는 동안 handshake가 멈춘
 
 ## 6. 절차
 
-조건 하나를 측정하는 순서다. `harness/geo_campaign.py`가 조건마다 명령을 만들어 실행기(`run_local.py`)를 차례로 부른다.
+조건 하나를 측정하는 순서다. `experiments/geo_campaign.py`가 조건마다 명령을 만들어 실행기(`run_local.py`)를 차례로 부른다.
 
 0. **계산.** 측정 전에 `placement.py`가 계산 예측값을 `predictions.csv`에 적는다. 조건마다 한 줄이다.
 1. **키를 나눈다.** dealer(`qth-dealer`)가 키를 한 번 만들고 n조각으로 나눠 조각 파일과 인증서를 쓴다. 서명 방식과 (t, n)마다 한 번이다. 만들어 둔 키는 다시 쓴다.
@@ -204,7 +204,7 @@ E4(동시 연결 1·10·100)에는 성립 여부를 가르는 기준이 없다. 
 
 ### 방해 판정과 재측정
 
-여러 사람이 쓰는 서버라서, 다른 사람의 프로세스가 CPU를 쓰면 연결 시간이 늘어난다. 기준은 `harness/geo_quiet.py`에 있다.
+여러 사람이 쓰는 서버라서, 다른 사람의 프로세스가 CPU를 쓰면 연결 시간이 늘어난다. 기준은 `experiments/geo_quiet.py`에 있다.
 
 - **남의 CPU 사용.** 측정을 돌리는 프로세스와 그 자손, 조상이 아닌 모든 프로세스가 1초 동안 쓴 CPU 시간을 코어 수로 센다. 아무도 방해하지 않을 때 이 값은 평균 0.23~0.27코어였다(다른 사용자의 터미널과 에이전트).
 - **시작 전.** 남의 CPU 사용이 0.6코어 미만인 초가 5번 이어질 때까지 기다린다.
@@ -227,45 +227,45 @@ E4(동시 연결 1·10·100)에는 성립 여부를 가르는 기준이 없다. 
 
 ## 9. 다시 실행하는 명령
 
-저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더이고 저장소 밖에 둔다. 측정에는 Linux와 Python 3.10 이상이 필요하다. 프로그램은 `harness/local/build.sh`로 빌드한다(Go와 Rust 도구와 가상환경이 필요하다. [local-environment.md](local-environment.md)의 4절).
+저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더이고 저장소 밖에 둔다. 측정에는 Linux와 Python 3.10 이상이 필요하다. 프로그램은 `experiments/local/build.sh`로 빌드한다(Go와 Rust 도구와 가상환경이 필요하다. [local-environment.md](local-environment.md)의 4절).
 
 ```sh
 OUT=/path/to/qth-geo-results
 
 # 계산값만 (측정이 필요 없다)
-python3 harness/placement.py data/geo/rtt_azure.csv configs
-python3 harness/placement.py data/geo/rtt_azure.csv configs --replicas 9
+python3 analysis/placement.py data/geo/rtt_azure.csv configs
+python3 analysis/placement.py data/geo/rtt_azure.csv configs --replicas 9
 
 # 명령만 만든다. 실행하지 않는다.
-python3 harness/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
+python3 experiments/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
 
 # E1 측정. 끝난 조건은 건너뛰므로 멈추면 같은 명령을 다시 준다.
-python3 harness/geo_campaign.py E1 --runner local --impls quic-go --out "$OUT"
-python3 harness/geo_campaign.py E1 --runner local --impls quiche,s2n-quic,aioquic --out "$OUT"
+python3 experiments/geo_campaign.py E1 --runner local --impls quic-go --out "$OUT"
+python3 experiments/geo_campaign.py E1 --runner local --impls quiche,s2n-quic,aioquic --out "$OUT"
 
 # 복사 곳 수를 바꾼다(E1의 보충). 복사 9곳과 5·7곳
-python3 harness/geo_campaign.py E1 --runner local --configs replicated --replicas 9 --impls quic-go --out "$OUT"
-python3 harness/geo_campaign.py E1 --runner local --configs replicated --replicas 7,5 --impls quic-go --out "$OUT"
+python3 experiments/geo_campaign.py E1 --runner local --configs replicated --replicas 9 --impls quic-go --out "$OUT"
+python3 experiments/geo_campaign.py E1 --runner local --configs replicated --replicas 7,5 --impls quic-go --out "$OUT"
 
 # 나머지 실험
-python3 harness/geo_campaign.py E2 --runner local --out "$OUT"
-python3 harness/geo_campaign.py E3 --runner local --out "$OUT"
-python3 harness/geo_campaign.py E4 --runner local --out "$OUT" --client-cpus 6,7,14,15
-python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
+python3 experiments/geo_campaign.py E2 --runner local --out "$OUT"
+python3 experiments/geo_campaign.py E3 --runner local --out "$OUT"
+python3 experiments/geo_campaign.py E4 --runner local --out "$OUT" --client-cpus 6,7,14,15
+python3 experiments/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
 
 # 방해가 계속되는 서버: 기다림과 재측정에 상한을 두고, 마지막 결과를 방해받음으로 표시해 쓴다.
-python3 harness/geo_campaign.py E1 --runner local --out "$OUT" --max-wait 10 --max-attempts 3 --accept-disturbed
+python3 experiments/geo_campaign.py E1 --runner local --out "$OUT" --max-wait 10 --max-attempts 3 --accept-disturbed
 
 # Docker(tc netem)로 같은 조건. docker 그룹이 현재 셸에 반영되지 않았으면 --sg-docker를 더한다.
-python3 harness/geo_campaign.py E1 --runner docker --out "$OUT_DOCKER" --impls quic-go --locations "Canada Central,Germany West Central,Southeast Asia"
+python3 experiments/geo_campaign.py E1 --runner docker --out "$OUT_DOCKER" --impls quic-go --locations "Canada Central,Germany West Central,Southeast Asia"
 
 # 집계와 판정, 두 환경 비교, 저장소에 넣을 것만 복사
-python3 harness/analyze_geo.py "$OUT/E1"
-python3 harness/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
-python3 harness/export_geo.py "$OUT/E1" results/geo
+python3 analysis/analyze_geo.py "$OUT/E1"
+python3 analysis/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
+python3 experiments/export_geo.py "$OUT/E1" results/geo
 
 # 단위 시험
-python3 -m unittest discover -s harness/tests
+python3 -m unittest discover -s tests
 ```
 
 `--out`을 주지 않으면 환경 변수 `QTH_GEO_OUT`을 쓴다. 그것도 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳에, 없으면 저장소 옆 `qth-geo-results`에 쓴다.

@@ -22,9 +22,9 @@
 
 1. signer를 cgo와 빌드 태그로 빌드한다. C 컴파일러와 OpenSSL 헤더가 필요하다.
    ```
-   CGO_ENABLED=1 go build -tags opensslexp -o <폴더>/qth-signer ./cmd/signer
+   (cd src && CGO_ENABLED=1 go build -tags opensslexp -o <폴더>/qth-signer ./cmd/signer)
    ```
-   `harness/local/build_tuning.sh`가 `bin-tuning/`에 이 빌드를 한다.
+   `experiments/local/build_tuning.sh`가 `bin-tuning/`에 이 빌드를 한다.
 2. signer를 `-rsa-exp openssl`로 실행한다. 블라인딩은 기본이 켜짐이라 따로 줄 옵션이 없다. `-rsa-blinding=false`를 주지 않는다.
    ```
    qth-signer ... -rsa-exp openssl
@@ -251,13 +251,15 @@ Southeast Asia의 2번째 되풀이는 다섯 번 시도했고 모두 방해받�
 ## 돌린 명령
 
 ```
-source harness/local/env.sh
+source experiments/local/env.sh
+cd src
 go test -count=1 -timeout 30m ./...
 go test -count=1 -timeout 30m -tags opensslexp ./internal/...
 GOMAXPROCS=1 taskset -c 2 go test -count=5 -run '^$' -bench . -benchtime 500x -tags opensslexp ./internal/tsig
-harness/local/build_tuning.sh
-python3 harness/tuning_campaign.py all --out /mnt/data8tb/jypark/qth/results/tuning --no-marker
-python3 harness/analyze_tuning.py /mnt/data8tb/jypark/qth/results/tuning
+cd ..
+experiments/local/build_tuning.sh
+python3 experiments/tuning_campaign.py all --out /mnt/data8tb/jypark/qth/results/tuning --no-marker
+python3 analysis/analyze_tuning.py /mnt/data8tb/jypark/qth/results/tuning
 ```
 
 - 캠페인은 `MEASURING`을 내가 미리 잡은 상태로 돌려서 `--no-marker`를 줬다. 도중에 멈췄다. 끝난 작업은 위 상태 표와 같다.

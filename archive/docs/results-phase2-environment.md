@@ -1,6 +1,6 @@
 # Phase 2 결과: 네트워크와 시스템 환경
 
-측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "batch 1의 예측"에 있다. 원자료는 `results/2026-11-18-network`, `results/2026-11-18-network-loss`, `results/2026-11-18-system`, `results/2026-11-18-signer-capacity`에 있다.
+측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "batch 1의 예측"에 있다. 원자료는 `archive/results/2026-11-18-network`, `archive/results/2026-11-18-network-loss`, `archive/results/2026-11-18-system`, `archive/results/2026-11-18-signer-capacity`에 있다.
 
 ## 1. 배경과 방법
 

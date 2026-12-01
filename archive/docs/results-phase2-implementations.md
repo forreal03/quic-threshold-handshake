@@ -1,6 +1,6 @@
 # Phase 2 결과: 서버 구현체별 실제 signer
 
-측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 원자료는 `results/2026-11-18-impl-signer`, `results/2026-11-18-impl-client-loss`에 있다.
+측정일은 2026년 11월 18일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 원자료는 `archive/results/2026-11-18-impl-signer`, `archive/results/2026-11-18-impl-client-loss`에 있다.
 
 ## 1. 배경과 방법
 

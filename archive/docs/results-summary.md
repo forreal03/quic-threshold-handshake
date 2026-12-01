@@ -109,7 +109,7 @@ signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 두고 정책을 전수 �
 
 1. 서버 구현체는 서명을 기다리는 동안 다른 연결을 처리할 수 있어야 한다. quic-go, quiche, s2n-quic이 해당한다. loss가 있는 client link에서는 quiche의 꼬리가 가장 짧았다.
 2. coordinator와 signer 사이는 signer당 QUIC 연결 4개를 유지한다.
-3. scheme은 PKI에 따라 고른다. 사설 PKI이면 precomputation을 쓰는 FROST가 가장 빠르다. 공개 WebPKI이면 threshold RSA를 쓰고, signer의 CPU 하나당 초당 약 200개인 서명 rate를 handshake rate의 상한으로 잡는다. 측정한 threshold ECDSA(GG20)는 서명 rate와 집합 전환 비용 때문에 권하지 않는다. 브라우저가 쓰는 TLS 스택은 threshold RSA 인증서의 서버에 연결됐고 FROST(Ed25519) 인증서의 서버에는 서명 방식 협상에서 실패했다([results/2026-11-29-browser-check](../results/2026-11-29-browser-check/README.md)).
+3. scheme은 PKI에 따라 고른다. 사설 PKI이면 precomputation을 쓰는 FROST가 가장 빠르다. 공개 WebPKI이면 threshold RSA를 쓰고, signer의 CPU 하나당 초당 약 200개인 서명 rate를 handshake rate의 상한으로 잡는다. 측정한 threshold ECDSA(GG20)는 서명 rate와 집합 전환 비용 때문에 권하지 않는다. 브라우저가 쓰는 TLS 스택은 threshold RSA 인증서의 서버에 연결됐고 FROST(Ed25519) 인증서의 서버에는 서명 방식 협상에서 실패했다([archive/results/2026-11-29-browser-check](../results/2026-11-29-browser-check/README.md)).
 4. signer 5개를 세 region에 둔다면 t = 3, region별 signer 수 2, 2, 1로 두고 가까운 두 region에 2개씩 둔다. 정책은 FROST에서 hedge, threshold RSA에서 nudge를 더한 first다. hedge의 폭은 4개이면 share 12개, 5개이면 30개를 계산하며, 5개일 때 p99가 더 일정했다.
 5. fixed와 fastest를 그대로 쓰지 않는다. signer 하나의 장애로 모든 handshake가 실패한다. hedge 예산은 장애가 의심될 때 풀어야 한다.
 6. threshold RSA의 handshake rate가 signer 한 묶음의 한계에 가까우면 signer를 늘리고 load로 고른다. load는 여유 signer를 쓰지 않으므로 loss가 있는 link의 꼬리 지연은 first보다 길 것이며, 두 정책을 합친 것은 측정하지 않았다.

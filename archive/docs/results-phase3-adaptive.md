@@ -1,6 +1,6 @@
 # Phase 3 결과: 적응형 hedge와 ping nudge
 
-측정일은 2026년 11월 14일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `results/2026-11-14-adaptive-hedge-*`에 있다.
+측정일은 2026년 11월 14일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md)를 따른다. 구현 결정은 [worklog.md](worklog.md)에 있다. 원자료는 `archive/results/2026-11-14-adaptive-hedge-*`에 있다.
 
 ## 1. 배경과 방법
 

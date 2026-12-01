@@ -1,6 +1,6 @@
 # Phase 3 결과: 키 분산의 계산 비용과 signer의 확장
 
-측정일은 2026년 11월 30일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "처리율 결과를 논문에 넣을 수준으로 올리기: 계획과 예측"과 "처리율 측정: 첫 회차와 control 단계의 예측"에 있다. 원자료는 `results/2026-11-30-signer-scaling/`에 있고, 표의 값은 `harness/analyze_scaling.py`가 만든 `limits.csv`, `limits-summary.csv`, `rate-cells.csv`, `pool-cells.csv`에서 옮겼다.
+측정일은 2026년 11월 30일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "처리율 결과를 논문에 넣을 수준으로 올리기: 계획과 예측"과 "처리율 측정: 첫 회차와 control 단계의 예측"에 있다. 원자료는 `archive/results/2026-11-30-signer-scaling/`에 있고, 표의 값은 `archive/scripts/analyze_scaling.py`가 만든 `limits.csv`, `limits-summary.csv`, `rate-cells.csv`, `pool-cells.csv`에서 옮겼다.
 
 ## 1. 배경과 방법
 
@@ -13,9 +13,9 @@
 
 ### 1.1 더한 구현
 
-- signer의 process 분할과 routing. signer 하나를 share가 같은 process 여러 개로 띄운다. coordinator는 한 signer의 주소를 여러 개 받아(`-signers`에서 `|`로 잇는다) 서명마다 process 하나를 차례로 고른다. FROST의 nonce는 commitment를 만든 process에만 있으므로, 한 서명의 commitment와 sign 요청은 같은 process로 보낸다. commitment pool은 process마다 따로 둔다. coordinator가 process를 고르는 기준은 순서뿐이며 process에 걸린 요청 수는 보지 않는다(`harness/internal/tsig/transport.go`, `coordinator.go`, `hedge.go`).
+- signer의 process 분할과 routing. signer 하나를 share가 같은 process 여러 개로 띄운다. coordinator는 한 signer의 주소를 여러 개 받아(`-signers`에서 `|`로 잇는다) 서명마다 process 하나를 차례로 고른다. FROST의 nonce는 commitment를 만든 process에만 있으므로, 한 서명의 commitment와 sign 요청은 같은 process로 보낸다. commitment pool은 process마다 따로 둔다. coordinator가 process를 고르는 기준은 순서뿐이며 process에 걸린 요청 수는 보지 않는다(`src/internal/tsig/transport.go`, `coordinator.go`, `hedge.go`).
 - lock의 계측. FROST signer는 요청 종류(commitment 생성, sign)마다 요청 수, lock을 기다린 시간의 합, lock을 쥔 시간의 합을 세고 종료할 때 file에 적는다(`cmd/signer`의 `-stats`).
-- handshake로 재는 한계 탐색. `harness/run_bench_procs.py`의 limit가 quic-go front server와 client로도 돈다(`--front`). coordinator는 front server process 안에 있다.
+- handshake로 재는 한계 탐색. `archive/scripts/run_bench_procs.py`의 limit가 quic-go front server와 client로도 돈다(`--front`). coordinator는 front server process 안에 있다.
 
 ### 1.2 측정 환경
 
@@ -63,7 +63,7 @@ rate를 1.5배씩 올리다가 유지되지 않는 rate를 만나면, 유지된 
 
 ### 1.6 기록의 축소
 
-rate를 정한 조건은 요청 기록이 많아 저장소에 그대로 두지 못한다. 측정 host에서 판정(유지 여부, 실패 수, 일정에서 밀린 시간)을 모든 기록으로 계산해 `verdict.json`과 `meta.json`에 적은 뒤, 기록 file마다 일정한 간격으로 골라 coordinator의 서명 기록은 100개, client와 front server의 기록은 1,000개까지만 남겼다(`harness/thin_traces.py`). 묶음 조건의 기록은 줄이지 않았다. 이 문서는 rate를 정한 조건의 지연 분포를 보고하지 않는다.
+rate를 정한 조건은 요청 기록이 많아 저장소에 그대로 두지 못한다. 측정 host에서 판정(유지 여부, 실패 수, 일정에서 밀린 시간)을 모든 기록으로 계산해 `verdict.json`과 `meta.json`에 적은 뒤, 기록 file마다 일정한 간격으로 골라 coordinator의 서명 기록은 100개, client와 front server의 기록은 1,000개까지만 남겼다(`archive/scripts/thin_traces.py`). 묶음 조건의 기록은 줄이지 않았다. 이 문서는 rate를 정한 조건의 지연 분포를 보고하지 않는다.
 
 ## 2. 요약
 

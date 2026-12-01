@@ -32,7 +32,7 @@ library 선정은 다음과 같다.
 
 구현에서 내린 결정은 다음과 같다.
 
-- signer 서비스와 coordinator를 Go package `harness/internal/tsig`로 만들었다. coordinator는 `crypto.Signer`를 구현하므로 quic-go 서버가 인증서 key로 그대로 쓴다.
+- signer 서비스와 coordinator를 Go package `src/internal/tsig`로 만들었다. coordinator는 `crypto.Signer`를 구현하므로 quic-go 서버가 인증서 key로 그대로 쓴다.
 - coordinator와 signer 사이는 TCP 위의 길이 prefix frame으로 통신한다. TLS는 쓰지 않았다. 연결을 유지하는 방식과 요청마다 새로 맺는 방식을 모두 지원한다.
 - key share는 trusted dealer가 만든다. dealer는 전체 key로 인증서에 자체 서명한 뒤 share만 저장한다.
 - RSA key는 Go 표준 library로 만든 2048 bit key다. safe prime이 아니다. 인증 기관이 발급한 기존 인증서의 key가 대개 safe prime이 아니라는 점([related-work.md](related-work.md)의 참고문헌 9)에 맞춘 선택이며, Shoup 방식의 안전성 증명이 요구하는 조건은 충족하지 않는다.
@@ -43,12 +43,12 @@ library 선정은 다음과 같다.
 구현 중 확인한 사실은 다음과 같다.
 
 - `bytemare/frost`는 ciphersuite마다 hasher 하나를 process 전체가 공유한다. 한 process에서 FROST 함수를 동시에 호출하면 SHA-512 내부 상태가 깨져 panic이 났다(`d.nx != 0`). `tsig`는 이 library 호출 전체를 mutex 하나로 직렬화한다. 따라서 coordinator process 안에서 FROST 서명 결합은 한 번에 하나씩 처리된다.
-- FROST로 만든 서명은 Go 표준 library의 `ed25519.Verify`를, threshold RSA로 만든 서명은 `rsa.VerifyPSS`를 통과했다(`harness/internal/tsig/tsig_test.go`).
+- FROST로 만든 서명은 Go 표준 library의 `ed25519.Verify`를, threshold RSA로 만든 서명은 `rsa.VerifyPSS`를 통과했다(`src/internal/tsig/tsig_test.go`).
 - quic-go 서버에 coordinator를 붙여 FROST Ed25519 인증서와 threshold RSA 인증서로 QUIC handshake가 성공했다. client는 quic-go다.
 
 측정 구성에서 내린 결정은 다음과 같다.
 
-- signer마다 container를 하나씩 띄우고 signer 전용 bridge network에 연결한다. 실행 스크립트는 `harness/run_sign.py`, 집계 스크립트는 `harness/analyze_sign.py`다.
+- signer마다 container를 하나씩 띄우고 signer 전용 bridge network에 연결한다. 실행 스크립트는 `experiments/run_sign.py`, 집계 스크립트는 `archive/scripts/analyze_sign.py`다.
 - coordinator와 signer 사이의 RTT는 signer container의 송신 방향에만 왕복 지연 전체를 걸어 만든다. coordinator는 signer마다 다른 지연을 한 interface에서 걸어야 해서 설정이 복잡해지기 때문이다. 요청과 응답 한 쌍의 왕복 시간은 양쪽에 절반씩 건 경우와 같다. loss는 양쪽 송신 방향에 건다.
 
 ### Phase 2: 측정
@@ -57,10 +57,10 @@ library 선정은 다음과 같다.
 
 | 측정 | 결과 directory | 내용 |
 | --- | --- | --- |
-| 서명 지연 분해 | `results/2026-11-13-phase2-dsign` | scheme 8종 × RTT_s {0, 5, 50} ms × transport 2종, 조건마다 200회 |
-| signer 배치와 선택 정책 | `results/2026-11-13-phase2-policy` | signer 5개의 RTT_s가 50·5·100·1·20 ms인 배치, 정책 3종, loss {0, 2}%, 조건마다 400회 |
-| handshake | `results/2026-11-13-phase2-handshake` | quic-go 서버에 coordinator를 붙여 scheme 5종 × RTT_s {5, 50} ms, 조건마다 50회 |
-| 동시 handshake | `results/2026-11-13-phase2-handshake-conc` | 동시 handshake 100개, scheme 4종, RTT_s 5 ms, 조건마다 500회 |
+| 서명 지연 분해 | `archive/results/2026-11-13-phase2-dsign` | scheme 8종 × RTT_s {0, 5, 50} ms × transport 2종, 조건마다 200회 |
+| signer 배치와 선택 정책 | `archive/results/2026-11-13-phase2-policy` | signer 5개의 RTT_s가 50·5·100·1·20 ms인 배치, 정책 3종, loss {0, 2}%, 조건마다 400회 |
+| handshake | `archive/results/2026-11-13-phase2-handshake` | quic-go 서버에 coordinator를 붙여 scheme 5종 × RTT_s {5, 50} ms, 조건마다 50회 |
+| 동시 handshake | `archive/results/2026-11-13-phase2-handshake-conc` | 동시 handshake 100개, scheme 4종, RTT_s 5 ms, 조건마다 500회 |
 
 측정에서 확인한 사실과 그에 따른 결정은 다음과 같다.
 
@@ -89,7 +89,7 @@ Phase 2에서 FROST는 선택한 signer 전부의 응답을 기다려야 해서 
 
 함께 바꾼 것은 다음과 같다.
 
-- signer의 RTT 추정을 이동 평균에서 최근 8개 표본의 최솟값으로 바꿨다. Phase 2에서 재전송으로 늦어진 응답 하나가 가까운 signer를 먼 signer 뒤로 밀어내는 문제를 확인했기 때문이다. fastest 정책과 hedge 정책이 이 추정을 쓴다. `results/2026-11-13-phase2-policy`의 fastest 결과는 바꾸기 전 구현(commit 29a4cdf)으로 측정한 것이다.
+- signer의 RTT 추정을 이동 평균에서 최근 8개 표본의 최솟값으로 바꿨다. Phase 2에서 재전송으로 늦어진 응답 하나가 가까운 signer를 먼 signer 뒤로 밀어내는 문제를 확인했기 때문이다. fastest 정책과 hedge 정책이 이 추정을 쓴다. `archive/results/2026-11-13-phase2-policy`의 fastest 결과는 바꾸기 전 구현(commit 29a4cdf)으로 측정한 것이다.
 - 선택되지 않은 signer의 추정은 여전히 갱신하지 않는다. RTT가 시간에 따라 변하는 조건은 다루지 않았다.
 - 서명 요청의 wire 형식을 commitment 목록 여러 개를 싣는 형식으로 바꿨다. 세션이 하나인 경우도 같은 형식을 쓴다.
 
@@ -99,9 +99,9 @@ Phase 2에서 FROST는 선택한 signer 전부의 응답을 기다려야 해서 
 
 | 측정 | 결과 directory | 내용 |
 | --- | --- | --- |
-| 정책 비교 | `results/2026-11-13-phase3-hedge-policy` | FROST 4종과 threshold RSA 2종, 정책 fastest·hedge(3)·hedge(4)·hedge(5)·first, loss {0, 2}%, 조건마다 1,000회 |
-| handshake | `results/2026-11-13-phase3-hedge-handshake` | quic-go 서버, precomputation FROST와 threshold RSA, loss {0, 2}%, 조건마다 300회 |
-| 동시 handshake | `results/2026-11-13-phase3-hedge-conc` | 동시 handshake 100개, FROST 3종, loss 0%, 조건마다 500회 |
+| 정책 비교 | `archive/results/2026-11-13-phase3-hedge-policy` | FROST 4종과 threshold RSA 2종, 정책 fastest·hedge(3)·hedge(4)·hedge(5)·first, loss {0, 2}%, 조건마다 1,000회 |
+| handshake | `archive/results/2026-11-13-phase3-hedge-handshake` | quic-go 서버, precomputation FROST와 threshold RSA, loss {0, 2}%, 조건마다 300회 |
+| 동시 handshake | `archive/results/2026-11-13-phase3-hedge-conc` | 동시 handshake 100개, FROST 3종, loss 0%, 조건마다 500회 |
 
 확인한 사실과 그에 따른 결정은 다음과 같다.
 
@@ -137,14 +137,14 @@ hedge의 폭을 고정하면 loss가 없고 handshake가 몰릴 때 손해였다
 
 - 추정을 5초 길이의 시간 창 두 개(현재 창과 직전 창)의 최솟값으로 바꿨다.
 - 바꾸기 전 구현으로 측정한 동시 handshake 결과(5회 반복과 20회 반복)는 버렸고 저장소에 넣지 않았다. 바꾼 뒤 50회 반복으로 다시 측정했다.
-- 요청을 하나씩 보내는 측정(`results/2026-11-14-adaptive-hedge-policy`)은 바꾸기 전 구현으로 했다. fastest와 nudge 조건에서 선택된 signer가 1,000회 내내 가장 가까운 t개였음을 확인하고 그대로 쓴다.
+- 요청을 하나씩 보내는 측정(`archive/results/2026-11-14-adaptive-hedge-policy`)은 바꾸기 전 구현으로 했다. fastest와 nudge 조건에서 선택된 signer가 1,000회 내내 가장 가까운 t개였음을 확인하고 그대로 쓴다.
 
 ### 적응형 hedge와 nudge 측정
 
 | 측정 | 결과 directory | 내용 |
 | --- | --- | --- |
-| 서명 지연 | `results/2026-11-14-adaptive-hedge-policy` | FROST 3종과 threshold RSA 2종, 정책 fastest·hedge·지연 hedge·nudge·first, loss {0, 2}%, 조건마다 1,000회 |
-| 동시 handshake | `results/2026-11-14-adaptive-hedge-conc` | 동시 handshake 100개를 50회, precomputation FROST 2종, 정책 6종, loss {0, 2}%, 조건마다 5,000개 |
+| 서명 지연 | `archive/results/2026-11-14-adaptive-hedge-policy` | FROST 3종과 threshold RSA 2종, 정책 fastest·hedge·지연 hedge·nudge·first, loss {0, 2}%, 조건마다 1,000회 |
+| 동시 handshake | `archive/results/2026-11-14-adaptive-hedge-conc` | 동시 handshake 100개를 50회, precomputation FROST 2종, 정책 6종, loss {0, 2}%, 조건마다 5,000개 |
 
 결과는 [results-phase3-adaptive.md](results-phase3-adaptive.md)에 정리했다. 확인한 사실과 그에 따른 결정은 다음과 같다.
 
@@ -173,8 +173,8 @@ hedge의 폭을 고정하면 loss가 없고 handshake가 몰릴 때 손해였다
 
 | 측정 | 결과 directory | 내용 |
 | --- | --- | --- |
-| 동시 handshake | `results/2026-11-14-conn-pool-conc` | 동시 handshake 100개를 50회, precomputation FROST 2종, signer당 연결 수 {1, 4, 16, 64}, nudge 유무, loss {0, 2}%, 조건마다 5,000개 |
-| 서명 지연 | `results/2026-11-14-conn-pool-policy` | 요청을 하나씩, 연결 수 {1, 4}, nudge 유무, loss {0, 2}%, 조건마다 1,000회 |
+| 동시 handshake | `archive/results/2026-11-14-conn-pool-conc` | 동시 handshake 100개를 50회, precomputation FROST 2종, signer당 연결 수 {1, 4, 16, 64}, nudge 유무, loss {0, 2}%, 조건마다 5,000개 |
+| 서명 지연 | `archive/results/2026-11-14-conn-pool-policy` | 요청을 하나씩, 연결 수 {1, 4}, nudge 유무, loss {0, 2}%, 조건마다 1,000회 |
 
 결과는 [results-phase3-connections.md](results-phase3-connections.md)에 정리했다.
 
@@ -227,15 +227,15 @@ signer 연결을 여러 개 두는 것은 요청마다 전달 순서를 독립�
 
 | 측정 | 결과 directory | 내용 |
 | --- | --- | --- |
-| 유지되는 연결, 요청을 하나씩 | `results/2026-11-17-signer-quic-policy` | TCP·TLS·QUIC, nudge 유무, loss {0, 2}%, 조건마다 1,000회 |
-| 유지되는 연결, 동시 handshake | `results/2026-11-17-signer-quic-conc` | TCP × {1, 64}, QUIC × {1, 4, 16}, 0-RTT QUIC, nudge 유무, loss {0, 2}%, 조건마다 5,000개 |
-| QUIC 연결의 qlog | `results/2026-11-17-signer-quic-qlog` | QUIC × {1, 16}, loss {0, 2}%, coordinator 쪽 qlog 기록 |
-| 요청마다 새 연결 | `results/2026-11-17-signer-setup` | scheme 3종, transport 5종, loss {0, 2}%, 조건마다 1,000회 |
+| 유지되는 연결, 요청을 하나씩 | `archive/results/2026-11-17-signer-quic-policy` | TCP·TLS·QUIC, nudge 유무, loss {0, 2}%, 조건마다 1,000회 |
+| 유지되는 연결, 동시 handshake | `archive/results/2026-11-17-signer-quic-conc` | TCP × {1, 64}, QUIC × {1, 4, 16}, 0-RTT QUIC, nudge 유무, loss {0, 2}%, 조건마다 5,000개 |
+| QUIC 연결의 qlog | `archive/results/2026-11-17-signer-quic-qlog` | QUIC × {1, 16}, loss {0, 2}%, coordinator 쪽 qlog 기록 |
+| 요청마다 새 연결 | `archive/results/2026-11-17-signer-setup` | scheme 3종, transport 5종, loss {0, 2}%, 조건마다 1,000회 |
 
 결과는 [results-phase3-signer-transport.md](results-phase3-signer-transport.md)에 정리했다. 측정은 11월 17일 밤에 시작해 18일 새벽에 끝났다.
 
 - 예측 7개 중 1번이 틀렸다. QUIC 연결 하나로는 handshake가 몰리고 loss가 있을 때 T_hs 중앙값이 돌아오지 않았다((3, 5)에서 11.0~14.4 ms 길었다).
-- 원인을 추측으로 남기지 않으려고 coordinator가 signer와 맺는 QUIC 연결의 qlog를 기록하는 option을 넣고 다시 측정했다. loss 2%에서 congestion window가 63.5 packet에서 11.9 packet으로 줄었고, 한 번에 몰린 요청의 절반이 처음 전송되기까지 14.1 ms 이상을 기다렸다. 연결 16개에서는 이 대기가 없었다. 집계 스크립트는 `harness/analyze_signer_qlog.py`다.
+- 원인을 추측으로 남기지 않으려고 coordinator가 signer와 맺는 QUIC 연결의 qlog를 기록하는 option을 넣고 다시 측정했다. loss 2%에서 congestion window가 63.5 packet에서 11.9 packet으로 줄었고, 한 번에 몰린 요청의 절반이 처음 전송되기까지 14.1 ms 이상을 기다렸다. 연결 16개에서는 이 대기가 없었다. 집계 스크립트는 `archive/scripts/analyze_signer_qlog.py`다.
 - 이 결과로 11월 14일의 해석을 고쳤다. 연결 하나에 몰린 요청이 느려지는 원인을 손실 하나를 함께 기다리는 것으로만 적었는데, 줄어든 congestion window도 원인이다. [results-phase3-connections.md](results-phase3-connections.md)의 머리와 5절에 수정을 적었다. TCP에서 두 원인의 몫은 나누지 못했다.
 - QUIC 연결을 signer당 4개 두면 nudge 없이 중앙값이 돌아왔고 꼬리가 TCP × 64 + nudge보다 짧았다. coordinator와 signer 사이 transport의 기본 구성을 "signer당 유지되는 QUIC 연결 4개"로 바꿨다.
 - 뒤따르는 packet이 없는 연결에서 손실이 난 요청의 응답 시간은 QUIC에서 2r + 27 ms, TCP에서 2r + 206~213 ms였다(r은 signer의 RTT_s). QUIC의 값은 probe timeout의 식과 quic-go가 알리는 max_ack_delay 26 ms로 설명된다. TCP의 약 200 ms는 Linux의 재전송 timer 하한과 맞는다. 지금까지 "약 200 ms의 timer"라고만 적었던 값이다.
@@ -259,7 +259,7 @@ signer 연결을 여러 개 두는 것은 요청마다 전달 순서를 독립�
 - 실행 스크립트에 넣은 것: 정해진 rate로 handshake를 시작하는 부하(완료 여부와 무관하게 시작한다), client 링크의 loss, signer당 CPU 수, signer 링크의 jitter, client가 도는 동안 signer를 죽이거나 멈추거나 RTT_s를 바꾸는 event.
 - signer에 CPU를 배정하는 순서에서 CPU 9번을 뺐다. 실험과 무관한 프로세스가 이 CPU를 계속 쓰고 있다. signer 5개 이하의 배정은 이전과 같다. CPU 9번은 signer 2가 쓰는 CPU 1번과 같은 물리 core의 thread여서, 지금까지의 측정에서 signer 2의 계산 시간에는 이 영향이 들어 있다.
 - host의 logical CPU i와 i+8은 같은 물리 core다. front server에 "CPU 4개"를 주는 조건은 물리 core 2개의 thread 4개(4, 5, 12, 13번)다. 물리 core 4개를 따로 줄 여유가 host에 없다.
-- batch 1은 측정 중에 code가 바뀌지 않도록 commit `afc2b0b`를 따로 checkout한 directory에서 실행한다. 명령은 `harness/campaigns/batch1.sh`에 있다.
+- batch 1은 측정 중에 code가 바뀌지 않도록 commit `afc2b0b`를 따로 checkout한 directory에서 실행한다. 명령은 `archive/scripts/campaigns/batch1.sh`에 있다.
 - signer 복제본을 두는 조건은 측정하지 않기로 했다. FROST signer는 nonce 상태를 process 안에 두므로 복제본 사이에 commitment를 공유하는 설계가 따로 필요하다.
 
 ### batch 1의 예측
@@ -280,14 +280,14 @@ batch를 시작한 직후, 결과를 보기 전에 적었다. signer 배치는 �
 
 ### Phase 3의 모델과 예측
 
-지금까지의 측정으로 서명 지연 모델을 만들어 `harness/model.py`에 넣었다. 대상은 연결을 유지하고 서명을 하나씩 만드는 조건이다.
+지금까지의 측정으로 서명 지연 모델을 만들어 `archive/scripts/model.py`에 넣었다. 대상은 연결을 유지하고 서명을 하나씩 만드는 조건이다.
 
 - signer 하나의 응답 시간은 그 signer의 RTT_s(r)에 계산 시간을 더한 값이다. 요청이나 응답이 손실되면 응답 시간이 2r + c가 되며 c는 TCP 210 ms, QUIC 27 ms다. nudge를 쓰면 ping을 보낸 시각에 2r을 더한 값이 된다. QUIC에서는 ping이 probe timeout보다 먼저 나갈 때만 그렇다.
 - 정책별 결합은 구현을 따른다. fixed와 fastest는 고른 t개 중 가장 늦은 응답, first는 n개 중 t번째 응답이다. hedge는 round마다 가장 늦은 signer의 합이 가장 작은 t개 부분집합의 값이다. 지연 hedge는 가까운 t개가 지연 시간 안에 끝나지 않으면 그 시점부터 넓힌 집합의 t번째 응답을 더한다.
 - 예산을 둔 hedge, round가 2개인 FROST의 지연 hedge, 요청마다 맺는 연결, handshake가 몰리는 조건은 모델에 넣지 않았다.
 - 기존 측정 170개 조건과 비교한 절대 오차의 중앙값은 D_sign의 중앙값에서 0.05 ms, p95에서 0.75 ms, p99에서 2.80 ms였다. 오차의 90번째 백분위는 각각 0.63, 7.37, 18.53 ms다. p99의 오차는 TCP에서 loss가 있을 때 크다. 모델은 재전송된 packet이 다시 손실되는 경우를 넣지 않았다.
 
-가설 H4의 실험은 signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 나누어 두는 배치 5가지와 t = 2, 3, 4에서, 모델이 다루는 정책을 모두 측정하는 것이다. 예측은 측정 전에 `results/2026-11-18-phase3/predictions-*.csv`에 적었다. 예측의 요지는 다음과 같다.
+가설 H4의 실험은 signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 나누어 두는 배치 5가지와 t = 2, 3, 4에서, 모델이 다루는 정책을 모두 측정하는 것이다. 예측은 측정 전에 `archive/results/2026-11-18-phase3/predictions-*.csv`에 적었다. 예측의 요지는 다음과 같다.
 
 1. loss가 없을 때 D_sign 중앙값은 정책과 무관하게 "t번째로 가까운 signer의 RTT_s + 0.34 ms"다. 배치 5/5/20/20/80에서 t = 2, 3, 4일 때 5.3, 20.3, 20.3 ms다.
 2. loss 2%에서 p99가 가장 낮은 정책은 여유 signer가 가까이 있는지에 따라 갈린다. t번째와 t+1번째로 가까운 signer가 같은 region에 있으면 hedge가 가장 낮고 p99가 중앙값과 같다(5/5/20/20/80의 t = 3에서 20.3 ms). 여유 signer가 먼 region에 있으면 지연 hedge나 nudge가 가장 낮다(5/5/20/20/80의 t = 2에서 지연 hedge 15.0 ms).
@@ -298,7 +298,7 @@ region 하나가 통째로 침해되어도 key가 유출되지 않으려면 한 
 
 ### 구현체별 실제 signer를 위한 구현
 
-- coordinator를 `qth-coordd`라는 daemon으로도 쓸 수 있게 했다. 서버는 TLS가 인증서 key에 서명을 요청하는 message를 daemon에 그대로 보내고 서명을 받는다. protocol은 `harness/internal/coordd`에 있다. daemon은 서버와 같은 container에서 돌며, `serve-with-coordd`가 daemon이 준비된 뒤에 서버를 시작한다.
+- coordinator를 `qth-coordd`라는 daemon으로도 쓸 수 있게 했다. 서버는 TLS가 인증서 key에 서명을 요청하는 message를 daemon에 그대로 보내고 서명을 받는다. protocol은 `src/internal/coordd`에 있다. daemon은 서버와 같은 container에서 돌며, `serve-with-coordd`가 daemon이 준비된 뒤에 서버를 시작한다.
 - 이 방식으로 aioquic, quiche, s2n-quic 서버에 실제 signer를 붙였다. aioquic은 서명 호출 안에서 daemon의 응답을 기다린다. quiche는 BoringSSL의 비동기 private key method로 요청만 보내고 event loop로 돌아간다.
 - quic-go 서버는 coordinator를 process 안에 두는 기존 방식과 daemon을 거치는 방식을 모두 지원한다. 두 방식을 같은 조건에서 재면 daemon을 거치는 비용이 나온다.
 - s2n-quic 서버는 인증서 key의 종류에 따라 TLS library가 다르다. RSA와 P-256 key에서는 s2n-tls의 비동기 private key 연산을 쓴다. 이 연산은 서명할 message의 SHA-256 digest만 넘겨주므로, daemon에 digest를 받는 listener를 하나 더 두었다. Ed25519 key는 s2n-tls가 지원하지 않아 rustls를 쓰고, handshake마다 TLS 처리를 별도 thread에 맡긴다. s2n-tls 경로는 key exchange로 X25519를, 나머지 서버와 rustls 경로는 X25519MLKEM768을 협상한다. 이 차이는 맞추지 못했다.
@@ -325,11 +325,11 @@ region 하나가 통째로 침해되어도 key가 유출되지 않으려면 한 
 
 | 순서 | 내용 | script | commit |
 | --- | --- | --- | --- |
-| 1 | batch 1 | `harness/campaigns/batch1.sh` | `afc2b0b` |
-| 2 | 구현체별 실제 signer, client 링크 loss | `harness/campaigns/batch2.sh`의 `impl-signer`, `impl-client-loss` | `bd67b9f` |
-| 3 | threshold ECDSA | `harness/campaigns/batch3.sh` | `bd67b9f` |
-| 4 | 세 region 배치의 전수 측정 | `harness/campaigns/phase3.sh` | `bd67b9f` |
-| 5 | s2n-quic 서버의 지연 주입 측정, 두 번째 client | `harness/campaigns/batch2.sh`의 `p1-s2n`, `client-s2n` | `bd67b9f` |
+| 1 | batch 1 | `archive/scripts/campaigns/batch1.sh` | `afc2b0b` |
+| 2 | 구현체별 실제 signer, client 링크 loss | `archive/scripts/campaigns/batch2.sh`의 `impl-signer`, `impl-client-loss` | `bd67b9f` |
+| 3 | threshold ECDSA | `archive/scripts/campaigns/batch3.sh` | `bd67b9f` |
+| 4 | 세 region 배치의 전수 측정 | `archive/scripts/campaigns/phase3.sh` | `bd67b9f` |
+| 5 | s2n-quic 서버의 지연 주입 측정, 두 번째 client | `archive/scripts/campaigns/batch2.sh`의 `p1-s2n`, `client-s2n` | `bd67b9f` |
 
 ### batch 1의 결과
 
@@ -385,7 +385,7 @@ s2n-quic 서버의 지연 주입 측정과 두 번째 client(대기열 5번)의 
 
 ### Phase 3 측정과 검증 측정의 예측
 
-대기열 4번(세 region 배치의 전수 측정, 조건 264개)이 끝났고 실패한 실행은 없었다. 이 측정은 coordinator만 실행해 D_sign을 잰 것이다. 결과에서 고른 구성이 실제 handshake에서도 같은 순서와 크기를 보이는지 `harness/campaigns/phase3-verify.sh`로 확인한다. 조건은 quic-go 서버, RTT_c 20 ms, signer link의 loss 2%, 조건마다 handshake 1,000회다. 실행하기 전에 예측을 적는다.
+대기열 4번(세 region 배치의 전수 측정, 조건 264개)이 끝났고 실패한 실행은 없었다. 이 측정은 coordinator만 실행해 D_sign을 잰 것이다. 결과에서 고른 구성이 실제 handshake에서도 같은 순서와 크기를 보이는지 `archive/scripts/campaigns/phase3-verify.sh`로 확인한다. 조건은 quic-go 서버, RTT_c 20 ms, signer link의 loss 2%, 조건마다 handshake 1,000회다. 실행하기 전에 예측을 적는다.
 
 1. T_hs 중앙값은 D_sign 측정의 중앙값에 21.0 ms를 더한 값과 0.5 ms 안에서 같다. 배치 5/5/20/20/80에서 FROST t = 2의 fastest와 hedge4는 26.3, 26.5 ms, t = 3의 fastest, nudge, hedge4, 지연 hedge는 41.4, 41.4, 41.7, 41.5 ms, t = 4의 fastest와 nudge는 41.6 ms, threshold RSA t = 3의 fastest와 first + nudge는 45.2 ms다. 배치 5/5/5/20/80의 t = 2 hedge4는 26.6 ms, t = 3 hedge5는 27.6 ms다.
 2. p99의 순서는 D_sign 측정과 같다. 같은 t에서 hedge4(또는 first)의 p99가 fastest보다 낮다.
@@ -407,12 +407,12 @@ s2n-quic 서버의 지연 주입 측정과 두 번째 client(대기열 5번)의 
 ### Phase 3 결과의 정리
 
 - 가설 H4의 판정 기준(모델의 상위 3개 순위)은 24개 묶음 모두에서 충족됐지만, 15개 묶음에서 상위 3개 순위가 정책 전부였다. 기준을 정할 때 "이 기준에서 틀릴 수 있는 경우가 몇 개인가"를 세지 않았다. 결과 문서에는 기준의 충족 여부와 함께 1순위의 일치 수(11개)와 regret을 적었다.
-- 모델에서 지연 hedge의 넓히는 단계가 구현과 달랐다. 넓힐 때 시작하는 것은 처음의 집합이 아닌 부분집합들이므로 여유 signer의 응답이 반드시 필요하다. `harness/model.py`를 고쳤다. 측정 전에 commit한 예측 file은 그대로 두었고, 고친 모델의 값은 `results/2026-11-18-phase3/policies-model-vs-measured.csv`에 따로 넣었다.
+- 모델에서 지연 hedge의 넓히는 단계가 구현과 달랐다. 넓힐 때 시작하는 것은 처음의 집합이 아닌 부분집합들이므로 여유 signer의 응답이 반드시 필요하다. `archive/scripts/model.py`를 고쳤다. 측정 전에 commit한 예측 file은 그대로 두었고, 고친 모델의 값은 `archive/results/2026-11-18-phase3/policies-model-vs-measured.csv`에 따로 넣었다.
 - 결과 문서의 구성 비교표에 정책별 중앙값 대신 묶음의 최저 중앙값을 적은 곳이 있었다. hedge5는 share를 30개 계산해 중앙값이 1.2 ms 길다. 표를 그 정책의 값으로 고쳤다.
 
 ### 검증 측정의 결과
 
-`harness/campaigns/phase3-verify.sh`를 14:07~14:36에 실행했다. 조건은 12개이고 handshake 12,000개가 전부 성공했다. 결과는 [results-phase3-optimization.md](results-phase3-optimization.md) 7절에 적었다.
+`archive/scripts/campaigns/phase3-verify.sh`를 14:07~14:36에 실행했다. 조건은 12개이고 handshake 12,000개가 전부 성공했다. 결과는 [results-phase3-optimization.md](results-phase3-optimization.md) 7절에 적었다.
 
 - 예측 1(T_hs 중앙값이 D_sign 중앙값 + 21.0 ms와 0.5 ms 안에서 같다)은 12개 중 11개에서 맞았다. 하나는 0.58 ms였다.
 - 예측 2(p99의 순서가 같다)는 hedge4와 first가 fastest보다 낮다는 점에서 맞았다. t = 3에서 fastest와 nudge의 순서가 바뀌었다.
@@ -424,7 +424,7 @@ s2n-quic 서버의 지연 주입 측정과 두 번째 client(대기열 5번)의 
 
 ### 논문화를 위한 반복 측정의 계획과 예측
 
-결과를 논문으로 쓰기로 했다. 지금까지의 측정은 조건마다 한 번씩이어서 p99가 표본 10개 안팎으로 정해졌고, 같은 조건을 두 번 잰 12개에서 fastest의 p99가 51 ms까지 달랐다. 꼬리에 관한 주장에는 반복 측정이 필요하다. `harness/campaigns/repeat.sh`로 네 묶음을 측정한다. 결과는 `results/2026-11-23-repeat`에 둔다.
+결과를 논문으로 쓰기로 했다. 지금까지의 측정은 조건마다 한 번씩이어서 p99가 표본 10개 안팎으로 정해졌고, 같은 조건을 두 번 잰 12개에서 fastest의 p99가 51 ms까지 달랐다. 꼬리에 관한 주장에는 반복 측정이 필요하다. `archive/scripts/campaigns/repeat.sh`로 네 묶음을 측정한다. 결과는 `archive/results/2026-11-23-repeat`에 둔다.
 
 | 묶음 | 내용 | 반복 |
 | --- | --- | --- |
@@ -435,7 +435,7 @@ s2n-quic 서버의 지연 주입 측정과 두 번째 client(대기열 5번)의 
 
 host는 11월 20일에 다시 시작됐고, CPU 9를 쓰던 process가 없다. 측정 전 1분 load average는 0.0이다. signer의 CPU 배정은 앞선 측정과 같게 둔다.
 
-newplace는 "가장 낮은 p99는 여유 signer의 위치로 정해진다"는 규칙을 찾는 데 쓰지 않은 배치다. 이 규칙은 앞선 측정을 본 뒤에 찾았으므로 새 배치로 검증한다. 모델(지연 hedge를 고친 것)의 예측은 측정 전에 `results/2026-11-23-repeat/predictions-newplace.csv`에 적었다. 판정에 쓰는 p99는 두 회를 합친 서명 2,000개의 p99다.
+newplace는 "가장 낮은 p99는 여유 signer의 위치로 정해진다"는 규칙을 찾는 데 쓰지 않은 배치다. 이 규칙은 앞선 측정을 본 뒤에 찾았으므로 새 배치로 검증한다. 모델(지연 hedge를 고친 것)의 예측은 측정 전에 `archive/results/2026-11-23-repeat/predictions-newplace.csv`에 적었다. 판정에 쓰는 p99는 두 회를 합친 서명 2,000개의 p99다.
 
 측정 전의 예측과 판정 기준이다.
 
@@ -448,7 +448,7 @@ newplace는 "가장 낮은 p99는 여유 signer의 위치로 정해진다"는 �
 
 ### 반복 측정의 결과와 추가 측정
 
-`repeat.sh`의 네 묶음이 11월 23일 21:57부터 24일 02:02까지 돌았다. 조건 194개가 모두 정상 종료했다. 측정 전 1분 load average는 0.0~4.8(중앙값 0.47)이었다. policies 묶음의 3~4회째에 다른 사용자의 부하가 있었다. 집계는 `harness/analyze_repeat.py`로 했다.
+`repeat.sh`의 네 묶음이 11월 23일 21:57부터 24일 02:02까지 돌았다. 조건 194개가 모두 정상 종료했다. 측정 전 1분 load average는 0.0~4.8(중앙값 0.47)이었다. policies 묶음의 3~4회째에 다른 사용자의 부하가 있었다. 집계는 `archive/scripts/analyze_repeat.py`로 했다.
 
 예측의 판정이다.
 
@@ -471,7 +471,7 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
 
 ### 논문 초안
 
-- 원고는 `paper/paper.md`, 그림은 `paper/figures.py`가 만든다. `paper/build.sh`가 읽기용 PDF를 만든다. 양식은 정보과학회논문지의 관례(국·영 캡션, 인용 표기)를 따랐고 투고처는 정하지 않았다.
+- 원고는 `archive/paper/paper.md`, 그림은 `archive/paper/figures.py`가 만든다. `archive/paper/build.sh`가 읽기용 PDF를 만든다. 양식은 정보과학회논문지의 관례(국·영 캡션, 인용 표기)를 따랐고 투고처는 정하지 않았다.
 - 선행 연구를 다시 찾았다. Kolegov 등(arXiv:2101.00084)이 TCP 위의 TLS에서 threshold ECDSA의 응답 시간을 측정했으므로 "TLS handshake에서 threshold signing을 처음 측정했다"고 쓸 수 없다. Mücke 등(IMC 2024)은 서버가 인증서를 기다리는 지연을 client 8종으로 측정했다. 두 문헌의 해당 부분을 원문에서 확인했다. 이 연구의 위치는 "서버 구현체 비교, 실제 threshold signer, 배치·정책·장애"로 잡았다. QUIC handshake 안에서 threshold signing의 지연을 구현체별로 측정한 연구는 찾지 못했다.
 - 참고문헌 16편의 서지를 DOI와 제목으로 확인했다. LURK-T와 Kempf 등의 내용은 초록으로 확인했다.
 - 논문의 꼬리 지연 수치는 반복 측정의 값으로 바꾸었다. region 안전 구성의 hedge는 앞선 문서의 hedge4 24.7 ms 대신 hedge5 26.5 ± 0.1 ms와 hedge4 28.6 ± 6.9 ms를 쓴다. `docs/results-*.md`의 한 번 잰 p99는 그대로 두었다.
@@ -495,7 +495,7 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
   - 첫 측정에서 threshold RSA는 배치 두 가지에서만 측정했다.
   - 지연 hedge와 nudge의 대기 시간은 예상 응답 시간의 1.5배에 2 ms를 더한 값이다.
   - "훅의 종류가 아니라 실행 단위의 공유"라는 서술은 quiche(이벤트 루프 1개, 비동기형 hook)와 어긋나므로 "동기형 hook을 공유 이벤트 루프 안에서 호출하는 경우"로 고쳤다.
-  - 장애 측정의 hedge는 폭을 지정하지 않은 설정이며 coordinator는 이때 signer 5개 전부를 쓴다(`harness/internal/tsig/coordinator.go`). 원고에는 "헤지(5)"로 적었다.
+  - 장애 측정의 hedge는 폭을 지정하지 않은 설정이며 coordinator는 이때 signer 5개 전부를 쓴다(`src/internal/tsig/coordinator.go`). 원고에는 "헤지(5)"로 적었다.
   - aioquic에서 서명 지연 0, 20 ms일 때의 약 200 ms 지연은 qlog로 경로를 확인하지 않았다고 적었다. 확인한 것은 서명 뒤의 packet이 손실된 약 300 ms 지연이다.
   - 회차 간 p99 차이에 관한 예측(5 ms 이하, 20 ms 이상)은 표 4의 D_sign에 관한 것이므로 handshake 문단에서 표 4의 문단으로 옮겼다.
 - 반영 뒤 `style_check.py`는 E 0건, W 0건이다. 인용 번호의 첫 등장 순서와 그림·표 번호의 본문 참조를 다시 확인했다.
@@ -505,7 +505,7 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
 
 ### 발표 대본
 
-- 발표는 팀원이 맡고 대본을 먼저 만든다. 순서는 "무엇을 했는가, 왜 했는가, QUIC, 최적화하려는 것, 실험 설계, 실험 과정, 실험 결과, 결론"의 여덟 절이고 전체 10분이다. 대본은 저장소 최상위의 [SCRIPT.md](../SCRIPT.md)에 있다.
+- 발표는 팀원이 맡고 대본을 먼저 만든다. 순서는 "무엇을 했는가, 왜 했는가, QUIC, 최적화하려는 것, 실험 설계, 실험 과정, 실험 결과, 결론"의 여덟 절이고 전체 10분이다. 대본은 저장소 최상위의 [SCRIPT.md](../../SCRIPT.md)에 있다.
 - 과목이 분산 처리와 최적화를 다루므로 논문과 달리 최적화 문제를 앞에 세웠다. 목표는 서명 지연과 handshake 시간의 p99, 제약은 region 안전성과 region 장애 허용, 변수는 배치·t·선택 정책, 비용은 signer의 계산량이다. 구현체 비교는 그 근거로 뒤에 둔다.
 - 결과는 네 가지로 줄였다. 지연의 가산성, 부하와 손실에서의 구현체 차이, scheme별 서명 지연, 배치와 정책에 따른 꼬리 지연이다. 시간이 모자라면 scheme별 결과부터 뺀다.
 - 과목이 안내한 "data 크기와 worker 수를 바꾸는 실험"에 대응하는 것은 동시 handshake 수, 도착률, signer 수와 t, hedge가 요청을 보내는 signer 수다. signer를 늘려 처리율을 키우는 실험은 하지 않았고 대본의 한계에 적었다.
@@ -517,7 +517,7 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
 - 발표를 맡은 팀원이 Safari 27.2와 Chromium 계열 브라우저로 FROST(Ed25519) 인증서의 서버에 연결을 시도했고, 두 브라우저 모두 서명 방식 협상에서 실패했다고 알렸다. OpenSSL 4.1.0은 연결됐다고 한다.
 - 이 결과는 [problem-definition.md](problem-definition.md) 4절의 제약과 맞는다. 브라우저는 ClientHello에 `ed25519`를 넣지 않고, 공개 CA는 Ed25519 인증서를 발급하지 않는다. FROST의 결과는 사설 PKI와 client를 직접 정하는 환경에 한정된다.
 - 대본에는 이 제약이 빠져 있었다. 대표 수치가 FROST의 값인데 브라우저에 쓸 수 없다는 말이 없었다. 7.3절을 "서명 방식에 따라 쓸 수 있는 곳이 다르다"로 고쳐 필수 문장으로 두었고, 7.4절과 결론에 threshold RSA의 결과(p99 89.6 ms에서 first 32.4 ms, first + nudge 25.7 ms)를 넣었다.
-- threshold RSA 인증서의 서버에 브라우저의 TLS 스택이 연결되는지는 측정한 적이 없어 직접 확인했다. Apple의 URLSession은 TLS 1.3(TCP)과 QUIC(HTTP/3)으로, Chromium 계열 브라우저는 TLS 1.3(TCP)으로 연결됐다. 같은 조건의 FROST 서버에는 둘 다 실패했다. 방법과 출력은 [results/2026-11-29-browser-check](../results/2026-11-29-browser-check/README.md)에 있다. Chromium의 QUIC 연결은 확인하지 못했다.
+- threshold RSA 인증서의 서버에 브라우저의 TLS 스택이 연결되는지는 측정한 적이 없어 직접 확인했다. Apple의 URLSession은 TLS 1.3(TCP)과 QUIC(HTTP/3)으로, Chromium 계열 브라우저는 TLS 1.3(TCP)으로 연결됐다. 같은 조건의 FROST 서버에는 둘 다 실패했다. 방법과 출력은 [archive/results/2026-11-29-browser-check](../results/2026-11-29-browser-check/README.md)에 있다. Chromium의 QUIC 연결은 확인하지 못했다.
 - 같은 팀원이 발표 전에 물은 것을 대본 끝의 "예상 질문과 답"으로 정리했다. 분산으로 빨라진 것이 무엇인지, 서명 연산이 한 대로 충분한데 왜 나누었는지, CA의 서명과 무엇이 다른지, 다른 알고리즘을 모두 시험했는지, QUIC 구현체에서 고칠 점을 찾았는지, 수업 내용과 어떻게 연결되는지다.
 - 과목 자료를 다시 보았다. 강의계획서의 프로젝트 안내는 "수업에서 배운 기법으로 성능을 개선하라"이고, 수업은 한 machine의 병렬 처리와 동시성, 여러 서버에서 한 작업을 빠르게 수행하는 방법을 다룬다. 이 연구에서 대응하는 것은 세 가지다. 실행 단위를 공유할 때 한 연결의 대기가 전체를 막는 현상(aioquic), 같은 요청을 여러 signer에 병렬로 보내 먼저 끝난 결과를 쓰는 정책, 부하와 CPU 수를 바꾼 측정이다. data를 처리하는 작업이 아니고, 분산이 처리 시간을 줄이지 않는다는 점은 그대로다.
 - 대본의 분량은 "(생략 가능)" 문장을 뺀 것이 공백을 빼고 약 2,800자다. 발표 시간이 질의응답을 포함한 10분인지는 확인하지 못했다.
@@ -528,9 +528,9 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
 
 cache에서 내보낼 항목을 고르는 알고리즘(SIEVE 등)을 넣는 안도 검토했다. handshake의 서명은 연결마다 서명 대상이 달라 다시 쓸 수 없으므로 cache를 둘 자리가 없다. session resumption은 서명을 건너뛰지만 ticket key가 front server에 남아 이 연구의 전제와 맞지 않는다. 요청을 서버에 나누는 쪽의 기법(power of two choices, C3, Prequal)이 이 구조에 맞는다.
 
-정책 load를 더했다(`harness/internal/tsig/coordinator.go`). signer마다 "RTT 추정 + (그 signer에 보내고 아직 답을 받지 못한 share 요청 수 + 1) × share 계산 시간"을 구하고, 이 값이 작은 t개를 고른다. 고를 때 요청 수를 올리고 답이 오면 내린다. 요청이 없으면 fastest와 같은 순서가 되고, 가까운 signer에 요청이 쌓이면 먼 signer로 넘어간다. share가 signer마다 독립인 threshold RSA에서만 쓴다.
+정책 load를 더했다(`src/internal/tsig/coordinator.go`). signer마다 "RTT 추정 + (그 signer에 보내고 아직 답을 받지 못한 share 요청 수 + 1) × share 계산 시간"을 구하고, 이 값이 작은 t개를 고른다. 고를 때 요청 수를 올리고 답이 오면 내린다. 요청이 없으면 fastest와 같은 순서가 되고, 가까운 signer에 요청이 쌓이면 먼 signer로 넘어간다. share가 signer마다 독립인 threshold RSA에서만 쓴다.
 
-측정 위치는 지금까지의 host가 아니다. 그 host는 다른 작업으로 1분 load average가 15였다. 팀원이 쓰도록 한 다른 host(16 core, 32 thread, load average 0.4)에서 측정한다. 이 host에서는 Docker와 netem을 쓸 권한이 없어 방법을 바꾼다(`harness/run_procs.py`).
+측정 위치는 지금까지의 host가 아니다. 그 host는 다른 작업으로 1분 load average가 15였다. 팀원이 쓰도록 한 다른 host(16 core, 32 thread, load average 0.4)에서 측정한다. 이 host에서는 Docker와 netem을 쓸 권한이 없어 방법을 바꾼다(`experiments/run_procs.py`).
 
 - signer, front server(quic-go), client를 process로 띄우고 `taskset`으로 CPU를 고정한다. signer는 물리 core 하나씩을 쓰고 그 core의 다른 thread는 비워 둔다. front server와 client는 물리 core 4개씩이다.
 - RTT_s는 signer가 답을 그만큼 늦게 보내는 것으로 대신한다(`qth-signer -reply-delay`). signer가 보고하는 계산 시간에는 넣지 않는다. client link의 지연과 loss는 없다.
@@ -571,7 +571,7 @@ load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fa
 - 예측 1이 틀렸다. (3, 3)은 세 정책 모두 x = 1.1을 유지했고 1.3에서 밀렸다. μ(초당 220.7개, 219.5개)가 한 묶음의 한계보다 작게 잡혔다. handshake 8개를 끊임없이 건 측정에서는 signer 안에서 요청이 겹쳐 계산이 느려졌고(signer가 보고한 계산 시간의 합이 측정 시간의 1.72~1.75배), 일정한 간격으로 도착하는 요청에서는 겹침이 적었다. (겹쳐서 느려졌다는 설명은 틀렸다. 아래 "μ 설명의 정정"을 본다.) 미리 정한 대로 x로 적은 예측 2~4와 7의 판정은 보류하고, (3, 3)의 실측 한계와 견주어 서술한다.
 - x의 간격이 넓어 한계의 비를 정하지 못한다. (3, 3)의 한계는 초당 243~287개 사이, load의 (3, 5)는 397~464개 사이, (3, 7)은 552개 이상이다.
 
-한계 근처를 초당 handshake 수로 촘촘히 다시 잰다(`harness/campaigns/load-fine.sh`). signer의 지연은 모두 5 ms이고 두 번 잰다. 판정 기준은 같다.
+한계 근처를 초당 handshake 수로 촘촘히 다시 잰다(`archive/scripts/campaigns/load-fine.sh`). signer의 지연은 모두 5 ms이고 두 번 잰다. 판정 기준은 같다.
 
 | 구성 | 정책 | rate (초당) |
 | --- | --- | --- |
@@ -594,7 +594,7 @@ load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fa
 - 지연이 5/5/20/20/80 ms인 배치에서 load는 fastest와 first가 밀린 rate를 유지했고, T_hs 중앙값이 초당 285~287개에서 32.5~33.0 ms, 329~331개에서 44.2~45.1 ms, 395~397개에서 139.1~143.1 ms였다.
 - 첫 측정의 예측 8개 가운데 맞은 것은 2개(share의 몫, rate가 낮을 때의 비용)이고, 2개는 틀렸으며(μ, regions의 한계), 1개는 절반만 맞았다. 나머지 3개는 μ가 틀려 수치의 판정을 보류했다. 좁힌 측정의 예측 3개는 모두 맞았는데, 이 예측은 첫 결과를 본 뒤에 적은 것이다.
 - μ를 handshake 8개를 끊임없이 거는 방식으로 잰 것이 잘못이었다. 요청이 signer 안에서 겹치면 처리율이 낮아져, 일정한 간격으로 도착하는 요청의 한계보다 15~19% 작게 나왔다. (이 원인 설명은 틀렸다. 아래 "μ 설명의 정정"을 본다.) 한계를 재려면 처음부터 rate를 촘촘히 올리는 편이 맞았다.
-- 발표 대본에 7.5절을 더하고 결론의 "signer 수를 늘리는 실험은 하지 않았다"를 뺐다. 분량을 맞추려고 client link의 loss, t = 4, 반복 측정을 말하는 문장을 "(생략 가능)"으로 돌렸다. 그림 `paper/figures/load.png`를 더했다. 논문 초안에는 넣지 않았다.
+- 발표 대본에 7.5절을 더하고 결론의 "signer 수를 늘리는 실험은 하지 않았다"를 뺐다. 분량을 맞추려고 client link의 loss, t = 4, 반복 측정을 말하는 문장을 "(생략 가능)"으로 돌렸다. 그림 `archive/paper/figures/load.png`를 더했다. 논문 초안에는 넣지 않았다.
 - 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
 ### 수업 자료의 검토와 μ 설명의 정정
@@ -609,7 +609,7 @@ load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fa
 
 ### signer의 CPU 수와 commitment pool: 계획과 예측
 
-QUIC 없이 coordinator(`qth-signbench`)가 서명 요청을 직접 만든다(`harness/run_bench_procs.py`, `harness/campaigns/cores.sh`). 측정 host와 process 방식은 앞의 측정과 같다. 조건마다 process별 CPU 시간을 기록한다. 전체를 두 번 측정한다.
+QUIC 없이 coordinator(`qth-signbench`)가 서명 요청을 직접 만든다(`archive/scripts/run_bench_procs.py`, `archive/scripts/campaigns/cores.sh`). 측정 host와 process 방식은 앞의 측정과 같다. 조건마다 process별 CPU 시간을 기록한다. 전체를 두 번 측정한다.
 
 rate 단계는 구성마다 유지되는 서명 rate를 찾는다. 정해진 rate로 10초 동안 서명을 시작하고, rate를 1.5배씩 올리다가 유지되지 않으면 유지된 rate와의 사이를 둘의 비가 1.06 이하가 될 때까지 좁힌다. 유지의 기준은 앞과 같다(모두 성공, 마지막 2초의 서명 시간 중앙값이 처음 2초보다 50 ms 넘게 길지 않음). 요청을 만드는 쪽이 일정을 0.3초 넘게 놓치면 유지로 보지 않는다. signer는 2개이고 t = 2다. signer의 지연은 0 ms다. coordinator process는 8개이고 물리 core를 하나씩 쓴다.
 
@@ -666,7 +666,7 @@ batch 단계는 23:35~23:37에 끝났고 12개 조건에서 실패한 서명이 
 - 측정 전의 예측 11개 가운데 8개가 맞았다. 예측 4는 절반만 맞았다(speedup이 2.2 이하인 것은 맞았고 lock 구간 비율의 식은 틀렸다). 예측 10은 pool 256에서 틀렸다. 예측 11은 memory를 재지 않아 판정하지 않았다. batch 단계의 예측 3개는 첫 결과를 본 뒤에 적었고, 2개가 맞고 1개(hedge, B = 100의 중앙값)가 틀렸다.
 - lock 구간 비율을 구할 때 commitment 생성을 빠뜨렸다. signer는 commitment도 lock 안에서 만드는데 그 시간이 서명의 기록에 남지 않는다. signer가 lock을 쥔 시간을 직접 기록하게 했어야 했다.
 - pool 크기와 refill 요청의 크기를 한 option으로 묶어 둔 탓에 첫 측정에서 둘을 가르지 못했다. `CommitBatch` option을 따로 두어 다시 쟀다.
-- 발표 대본을 수업의 틀(통신, 동기화, load imbalance의 overhead)로 다시 짰다. "수업 내용과의 대응" 표를 더했고, 결과를 7.1~7.6절로 나누어 7.5절(signer의 CPU와 lock)과 7.6절(pool과 refill 요청)을 새로 넣었다. 서명 방식의 비교는 7.1절로 합쳤다. 분량은 "(생략 가능)"을 뺀 9분 50초다. 그림 `paper/figures/cores.png`를 더했다. 논문 초안에는 넣지 않았다.
+- 발표 대본을 수업의 틀(통신, 동기화, load imbalance의 overhead)로 다시 짰다. "수업 내용과의 대응" 표를 더했고, 결과를 7.1~7.6절로 나누어 7.5절(signer의 CPU와 lock)과 7.6절(pool과 refill 요청)을 새로 넣었다. 서명 방식의 비교는 7.1절로 합쳤다. 분량은 "(생략 가능)"을 뺀 9분 50초다. 그림 `archive/paper/figures/cores.png`를 더했다. 논문 초안에는 넣지 않았다.
 - 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
 ## 2026-11-30
@@ -686,7 +686,7 @@ batch 단계는 23:35~23:37에 끝났고 12개 조건에서 실패한 서명이 
 - FROST signer가 요청 종류별로 lock을 기다린 시간과 쥔 시간의 합을 세고, 종료할 때 file에 적는다(`-stats`).
 - `run_bench_procs.py`의 limit가 handshake로도 돈다(`--front`: quic-go front server와 client). 탐색의 첫 rate를 seed로 ±12% 옮겨 측정마다 다른 rate를 거치게 한다.
 
-측정은 앞과 같은 host에서 process로 한다(`harness/campaigns/scaling.sh`). 다섯 번 측정한다. rate 탐색은 10초 조건, 간격 4%다. 유지의 기준은 앞과 같다.
+측정은 앞과 같은 host에서 process로 한다(`archive/scripts/campaigns/scaling.sh`). 다섯 번 측정한다. rate 탐색은 10초 조건, 간격 4%다. 유지의 기준은 앞과 같다.
 
 | 단계 | 요청 | 구성 | signer의 CPU와 배치 |
 | --- | --- | --- | --- |
@@ -753,12 +753,12 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 - 예측 15개 가운데 10개가 맞았고 2개(plain Ed25519의 CPU 시간, fastest의 handshake 한계를 정하는 곳)가 틀렸으며 3개는 일부만 맞았다.
 - 11월 29일 문서가 hedge의 묶음 지연을 lock 대기로 설명한 부분에 정정을 달았다. 그 조건의 signer는 CPU가 1개여서 대기의 대부분이 lock에 닿기 전에 생겼다.
 - 탐색이 유지되지 않은 조건 하나로 구간을 정하는 방식은 방해에 약했다. 다섯째 회차가 그 예다. 유지되지 않은 rate를 한 번 더 재서 확인하는 절차를 두는 편이 낫다. 이번에는 회차를 빼고 다시 재는 것으로 대신했다.
-- rate를 정한 조건의 요청 기록은 회차당 약 940 MB여서, 일정한 간격으로 골라 저장소에 두었다(`harness/thin_traces.py`). 판정은 줄이기 전의 기록으로 계산한 값이다.
+- rate를 정한 조건의 요청 기록은 회차당 약 940 MB여서, 일정한 간격으로 골라 저장소에 두었다(`archive/scripts/thin_traces.py`). 판정은 줄이기 전의 기록으로 계산한 값이다.
 - 논문 초안에 4.7절(서명 서버의 계산 비용과 처리율)을 더했다. 부하 인지 정책의 결과(11월 29일, 2회 측정)도 그 절에 넣었다.
 - 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 - 결과 문서와 논문 4.7절의 수치를 다른 검토자가 `limits.csv`, `pool-cells.csv`로 다시 계산해 대조했다. 고친 것은 넷이다. FROST (2, 2)의 배수 16.5배는 16.6배다. 유지되지 않은 rate와의 간격은 2~3%가 아닌 1.6~3.3%다. hedge의 handshake 한계에서 lock을 쥔 시간은 0.89~0.91 ms다. 논문이 "3대에서는 모든 정책이 260~270개를 지속하였다"고 쓴 문장은 fastest만 그 간격으로 잰 것이어서 고쳤다.
 - 발표 대본(`SCRIPT.md`)의 7.5절 표와 수치를 5회 평균으로 바꾸고, 7.3절에 hedge가 handshake rate를 약 5분의 1로 낮춘다는 문장을 넣었다. 분량은 9분 50초로 같다.
-- 발표 자료 초안(`slides/slides.pptx`, 14장)을 `slides/build.py`로 만들었다. 대본의 절마다 한 장이고 7.3절만 두 장이다. 결론 장에는 hedge의 대가(계산 10배, 유지되는 rate 5분의 1)를 적었고 한계를 "host 한 대 안에서 측정"으로 썼다. 대본의 결론 문장은 아직 그대로다. 발표자 노트에 대본을 넣은 파일은 macOS의 Quick Look과 Keynote에서 열리지 않아 노트를 뺐다. 그림의 축과 범례는 논문 그림을 잘라 쓴 것이어서 영어다.
+- 발표 자료 초안(`archive/slides/slides.pptx`, 14장)을 `archive/slides/build.py`로 만들었다. 대본의 절마다 한 장이고 7.3절만 두 장이다. 결론 장에는 hedge의 대가(계산 10배, 유지되는 rate 5분의 1)를 적었고 한계를 "host 한 대 안에서 측정"으로 썼다. 대본의 결론 문장은 아직 그대로다. 발표자 노트에 대본을 넣은 파일은 macOS의 Quick Look과 Keynote에서 열리지 않아 노트를 뺐다. 그림의 축과 범례는 논문 그림을 잘라 쓴 것이어서 영어다.
 
 ### 남은 일
 

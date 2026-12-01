@@ -1,6 +1,6 @@
 # Phase 3 결과: 지연 모델의 검증과 구성 비교
 
-측정일은 2026년 11월 18일이고, 7절의 handshake 측정은 11월 19일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md) 4절과 5절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "Phase 3의 모델과 예측", "Phase 3 측정과 검증 측정의 예측"과 `results/2026-11-18-phase3/predictions-*.csv`에 있다. 원자료는 `results/2026-11-18-phase3`에 있다.
+측정일은 2026년 11월 18일이고, 7절의 handshake 측정은 11월 19일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절, 실험 설계는 [experiment-design.md](experiment-design.md) 4절과 5절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "Phase 3의 모델과 예측", "Phase 3 측정과 검증 측정의 예측"과 `archive/results/2026-11-18-phase3/predictions-*.csv`에 있다. 원자료는 `archive/results/2026-11-18-phase3`에 있다.
 
 ## 1. 배경과 방법
 
@@ -8,7 +8,7 @@
 
 ### 1.1 모델
 
-모델은 `harness/model.py`에 있다. 서명을 하나씩 만들고 signer 연결을 유지하는 조건을 다룬다.
+모델은 `archive/scripts/model.py`에 있다. 서명을 하나씩 만들고 signer 연결을 유지하는 조건을 다룬다.
 
 - signer 하나의 응답 시간은 RTT_s(r)에 계산 시간을 더한 값이다. 요청이나 응답이 손실되면 2r + c가 된다. c는 TCP에서 210 ms, QUIC에서 27 ms다. nudge를 쓰면 ping을 보낸 시각에 2r을 더한 값이 된다.
 - 정책별 결합은 구현을 따른다. fastest는 가까운 t개 중 가장 늦은 응답, first는 n개 중 t번째 응답이다. hedge는 대상 signer의 모든 t개 부분집합 가운데 가장 늦은 signer가 가장 빠른 부분집합의 값이다. 지연 hedge는 가까운 t개가 지연 시간 안에 끝나지 않으면 그때 넓힌다.
@@ -80,7 +80,7 @@ p99는 loss가 없어도 중앙값보다 0.4~6.8 ms 길었다(132개 조건의 �
 - t = 4에서는 여유 signer가 80 ms region에 하나뿐이다. 여유 signer를 기다리는 것(hedge5, 81.7 ms)보다 손실 복구를 앞당기는 것(nudge, 75.3 ms)이 빨랐다.
 - fastest는 모든 t에서 p99가 가장 길었다.
 
-나머지 배치의 결과는 `results/2026-11-18-phase3/policies-model-vs-measured.csv`에 있다.
+나머지 배치의 결과는 `archive/results/2026-11-18-phase3/policies-model-vs-measured.csv`에 있다.
 
 ## 5. 모델과 실측의 비교
 
@@ -124,7 +124,7 @@ loss가 있는 조건의 p99에서 "실측 − 모델"을 정책 종류별로 �
 
 ### 5.3 틀린 원인
 
-첫째, 지연 hedge의 넓히는 단계를 잘못 계산했다. 모델은 넓힌 뒤의 시간을 "대상 signer 가운데 t번째로 빠른 응답"으로 잡았다. 구현에서는 처음의 집합이 그대로 손실 복구를 기다리고, 넓힐 때 시작하는 것은 다른 부분집합들이다. 다른 부분집합에는 여유 signer가 반드시 들어가므로 "지연 시간 + 여유 signer의 RTT_s"가 맞다. 배치 5/5/20/20/80의 t = 2에서 모델은 15.0 ms, 실측은 31.0 ms였다. `harness/model.py`를 구현과 같게 고친 뒤 지연 hedge의 p99 오차 중앙값은 16.0 ms에서 1.9 ms로 줄었다.
+첫째, 지연 hedge의 넓히는 단계를 잘못 계산했다. 모델은 넓힌 뒤의 시간을 "대상 signer 가운데 t번째로 빠른 응답"으로 잡았다. 구현에서는 처음의 집합이 그대로 손실 복구를 기다리고, 넓힐 때 시작하는 것은 다른 부분집합들이다. 다른 부분집합에는 여유 signer가 반드시 들어가므로 "지연 시간 + 여유 signer의 RTT_s"가 맞다. 배치 5/5/20/20/80의 t = 2에서 모델은 15.0 ms, 실측은 31.0 ms였다. `archive/scripts/model.py`를 구현과 같게 고친 뒤 지연 hedge의 p99 오차 중앙값은 16.0 ms에서 1.9 ms로 줄었다.
 
 둘째, QUIC의 손실 복구가 "2r + 27 ms"보다 오래 걸리는 경우가 있었다. fastest의 p95는 모델과 맞았다(t번째 signer가 5, 20, 80 ms일 때 38.1, 68.0, 188.8 ms). p99는 76.6~95.2 ms, 75.0~102.9 ms, 190.6~244.4 ms로 모델보다 길었다(t = 3이고 signer 셋이 모두 5 ms인 조건은 51.7 ms). 배치 5/5/5/20/80, t = 2, fastest의 서명 1,000개를 보면 47개가 35~45 ms에 끝났고 28개가 45~105 ms에 흩어졌다. 뒤의 28개는 모델에 없는 경우다. 요청이 아니라 응답이 손실됐을 때 signer 쪽의 복구 timer가 더 긴 것으로 추정하며, qlog로 확인하지 않았다. 모델은 고치지 않았다.
 

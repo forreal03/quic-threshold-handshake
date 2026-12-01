@@ -1,6 +1,6 @@
 # Phase 3 결과: signer의 CPU 수에 따른 처리율과 commitment pool
 
-측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "signer의 CPU 수와 commitment pool: 계획과 예측"과 "첫 결과와 batch 측정의 예측"에 있다. 원자료는 `results/2026-11-29-signer-cores/`에 있고, 표의 값은 `harness/analyze_scaling.py`가 만든 `rate-cells.csv`, `limits.csv`, `pool-cells.csv`에서 옮겼다. 같은 host에서 다섯 번 반복하고 handshake까지 잰 뒤의 측정은 [results-phase3-scaling.md](results-phase3-scaling.md)에 있다.
+측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "signer의 CPU 수와 commitment pool: 계획과 예측"과 "첫 결과와 batch 측정의 예측"에 있다. 원자료는 `archive/results/2026-11-29-signer-cores/`에 있고, 표의 값은 `archive/scripts/analyze_scaling.py`가 만든 `rate-cells.csv`, `limits.csv`, `pool-cells.csv`에서 옮겼다. 같은 host에서 다섯 번 반복하고 handshake까지 잰 뒤의 측정은 [results-phase3-scaling.md](results-phase3-scaling.md)에 있다.
 
 ## 1. 배경과 방법
 
@@ -14,7 +14,7 @@
 
 host와 실행 방식은 [results-phase3-load.md](results-phase3-load.md) 1.2절과 같다. CPU가 16 core, 32 thread인 host에서 process를 `taskset`으로 CPU에 고정했다. signer에는 물리 core만 주고 그 core의 다른 thread는 비웠다. 측정을 시작할 때 1분 load average는 1.9였다.
 
-이 측정에는 QUIC front server와 client가 없다. coordinator(`qth-signbench`)가 서명 요청을 직접 만든다. 따라서 이 문서의 rate는 handshake가 아닌 서명의 rate이고, 지연은 T_hs가 아닌 D_sign이다. signer 연결은 signer당 QUIC 연결 4개다. 조건마다 process별 CPU 시간(user와 system의 합)을 기록했다. 전체를 두 번 측정했다(`harness/run_bench_procs.py`, `harness/campaigns/cores.sh`).
+이 측정에는 QUIC front server와 client가 없다. coordinator(`qth-signbench`)가 서명 요청을 직접 만든다. 따라서 이 문서의 rate는 handshake가 아닌 서명의 rate이고, 지연은 T_hs가 아닌 D_sign이다. signer 연결은 signer당 QUIC 연결 4개다. 조건마다 process별 CPU 시간(user와 system의 합)을 기록했다. 전체를 두 번 측정했다(`archive/scripts/run_bench_procs.py`, `archive/scripts/campaigns/cores.sh`).
 
 ### 1.2 rate 단계
 

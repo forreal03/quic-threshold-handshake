@@ -1,12 +1,12 @@
 # Phase 3 결과: 반복 측정과 새 배치에서의 검증
 
-측정일은 2026년 11월 23일과 24일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "논문화를 위한 반복 측정의 계획과 예측"에 있다. 원자료는 `results/2026-11-23-repeat`에 있고, 집계는 `harness/analyze_repeat.py`가 한다.
+측정일은 2026년 11월 23일과 24일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "논문화를 위한 반복 측정의 계획과 예측"에 있다. 원자료는 `archive/results/2026-11-23-repeat`에 있고, 집계는 `archive/scripts/analyze_repeat.py`가 한다.
 
 ## 1. 배경과 방법
 
 지금까지의 측정은 조건마다 한 번씩이었다. p99가 표본 10개 안팎으로 정해졌고, 같은 조건을 두 번 잰 12개에서 fastest의 p99가 51 ms까지 달랐다([results-phase3-optimization.md](results-phase3-optimization.md) 7절). "가장 낮은 p99는 여유 signer의 위치로 정해진다"는 규칙은 측정을 본 뒤에 찾은 것이었다. 이 문서는 꼬리에 관한 결과를 반복 측정으로 다시 확인하고, 규칙과 모델을 쓰지 않았던 배치로 검증한다.
 
-`harness/campaigns/repeat.sh`의 네 묶음을 측정했다.
+`archive/scripts/campaigns/repeat.sh`의 네 묶음을 측정했다.
 
 | 묶음 | 내용 | 반복 |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ host는 11월 20일에 다시 시작됐고, 앞선 측정 때 CPU 하나를 계�
 
 ## 4. 새 배치에서의 검증
 
-두 배치는 규칙을 찾는 데 쓰지 않았다. 모델의 예측은 측정 전에 `results/2026-11-23-repeat/predictions-newplace.csv`에 적었다. 판정에는 두 회를 합친 서명 2,000개의 p99를 쓴다. 단위는 ms다.
+두 배치는 규칙을 찾는 데 쓰지 않았다. 모델의 예측은 측정 전에 `archive/results/2026-11-23-repeat/predictions-newplace.csv`에 적었다. 판정에는 두 회를 합친 서명 2,000개의 p99를 쓴다. 단위는 ms다.
 
 | 배치 | t | 규칙의 값 | 실측 최저 p99 (정책) | 규칙과의 차이 | 모델의 1순위 | fastest | fastest + nudge |
 | --- | --- | --- | --- | --- | --- | --- | --- |
