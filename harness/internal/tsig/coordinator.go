@@ -183,6 +183,10 @@ type Coordinator struct {
 
 	// loadMu guards the outstanding count of every peer.
 	loadMu sync.Mutex
+
+	// done is closed by Close and stops the background goroutines.
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
 // NewCoordinator connects to the signers at addrs, which are listed in signer
@@ -249,8 +253,15 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	c := &Coordinator{
 		pub: pub, public: public, opts: opts, hedgeTokens: hedgeBurst,
-		ecdsaPools: make(map[string]*ecdsaPool),
+		ecdsaPools: make(map[string]*ecdsaPool), done: make(chan struct{}),
 	}
+	// A coordinator that fails to start closes what it opened.
+	ok := false
+	defer func() {
+		if !ok {
+			c.Close()
+		}
+	}()
 	if pub.Scheme == SchemeFrost {
 		if c.frostConf, err = pub.frostConfig(); err != nil {
 			return nil, err
@@ -326,7 +337,43 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 			c.refills = append(c.refills, wakes)
 		}
 	}
+	ok = true
 	return c, nil
+}
+
+// Close stops the goroutines that refill pools and probe benched signers, and
+// closes every connection to the signers. Signatures in flight fail. A
+// process that keeps one coordinator for its life need not call it.
+func (c *Coordinator) Close() error {
+	c.closeOnce.Do(func() {
+		close(c.done)
+		for _, p := range c.peers {
+			p.close()
+		}
+	})
+	return nil
+}
+
+// closed reports whether Close was called.
+func (c *Coordinator) closed() bool {
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// pause waits for d and reports false if Close was called meanwhile.
+func (c *Coordinator) pause(d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-c.done:
+		return false
+	}
 }
 
 // refill fetches one batch of commitments from a shard of p.
@@ -346,13 +393,18 @@ func (c *Coordinator) refill(ctx context.Context, p *peer, shard int, pool chan 
 
 // keepFilled tops up pool whenever a signature took a commitment from it.
 func (c *Coordinator) keepFilled(p *peer, shard int, pool chan *frost.Commitment, wake chan struct{}) {
-	for range wake {
-		for len(pool) <= c.opts.CommitPool/2 {
+	for {
+		select {
+		case <-wake:
+		case <-c.done:
+			return
+		}
+		for len(pool) <= c.opts.CommitPool/2 && !c.closed() {
 			ctx, cancel := context.WithTimeout(context.Background(), signTimeout)
 			err := c.refill(ctx, p, shard, pool)
 			cancel()
-			if err != nil {
-				time.Sleep(100 * time.Millisecond)
+			if err != nil && !c.pause(100*time.Millisecond) {
+				return
 			}
 		}
 	}
@@ -409,6 +461,9 @@ func (c *Coordinator) Sign(_ io.Reader, digest []byte, opts crypto.SignerOpts) (
 // SHA-256 digest for RSA and ECDSA schemes, and verifies the result with the
 // standard verifier before returning it.
 func (c *Coordinator) SignTraced(ctx context.Context, input []byte) ([]byte, *Trace, error) {
+	if c.closed() {
+		return nil, nil, errors.New("tsig: coordinator closed")
+	}
 	ctx, cancel := context.WithTimeout(ctx, signTimeout)
 	defer cancel()
 	trace := &Trace{
@@ -429,6 +484,10 @@ func (c *Coordinator) SignTraced(ctx context.Context, input []byte) ([]byte, *Tr
 	case SchemeRSA:
 		signature, err = c.signRSA(ctx, input, trace)
 	case SchemeFrost:
+		if len(input) > maxFrostMessage {
+			// encodeFrostSign writes the length in two bytes.
+			return nil, nil, fmt.Errorf("tsig: FROST message of %d bytes exceeds %d", len(input), maxFrostMessage)
+		}
 		if c.opts.Policy == PolicyHedge {
 			signature, err = c.signFrostHedged(ctx, input, trace)
 		} else {
@@ -474,7 +533,7 @@ func (c *Coordinator) nearest(count int) []*peer {
 func (c *Coordinator) nearestExcept(count int, exclude map[*peer]bool) []*peer {
 	if !c.avoiding() && len(exclude) == 0 {
 		peers := append([]*peer(nil), c.peers...)
-		sort.SliceStable(peers, func(i, j int) bool { return peers[i].estimate() < peers[j].estimate() })
+		byEstimate(peers, nil)
 		return peers[:count]
 	}
 	peers := c.rank(exclude)
@@ -482,6 +541,24 @@ func (c *Coordinator) nearestExcept(count int, exclude map[*peer]bool) []*peer {
 		peers = c.rank(nil)
 	}
 	return peers[:count]
+}
+
+// byEstimate sorts peers by RTT estimate, nearest first, keeping the order of
+// equal ones. When benched is not nil, the peers it marks come after all the
+// others. The estimates are read once before sorting: answers that arrive
+// meanwhile change them, and a comparison that changes during the sort leaves
+// the order undefined.
+func byEstimate(peers []*peer, benched map[*peer]bool) {
+	estimates := make(map[*peer]float64, len(peers))
+	for _, p := range peers {
+		estimates[p] = p.estimate()
+	}
+	sort.SliceStable(peers, func(i, j int) bool {
+		if benched[peers[i]] != benched[peers[j]] {
+			return !benched[peers[i]]
+		}
+		return estimates[peers[i]] < estimates[peers[j]]
+	})
 }
 
 // leastLoaded returns the count signers expected to answer a share request

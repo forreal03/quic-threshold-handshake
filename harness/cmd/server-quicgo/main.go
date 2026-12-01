@@ -90,11 +90,11 @@ func main() {
 	}
 	log.Printf("ready listen=%s sign_delay_ms=%d key=%s", *listen, *delayMs, mode)
 
+	// quic-go drives every accepted connection itself; the handshake is all
+	// this server serves.
 	for {
-		conn, err := ln.Accept(context.Background())
-		if err != nil {
+		if _, err := ln.Accept(context.Background()); err != nil {
 			log.Fatal(err)
 		}
-		go func() { <-conn.Context().Done() }()
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"time"
 )
 
@@ -81,7 +80,9 @@ func (p *peer) isBenched() bool {
 // one dials again; a signer that restarted would not answer on the old one.
 func (c *Coordinator) probe(p *peer) {
 	for {
-		time.Sleep(c.opts.AvoidProbe)
+		if !c.pause(c.opts.AvoidProbe) {
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), max(c.opts.AvoidProbe, 200*time.Millisecond))
 		_, _, err := p.call(ctx, OpPing, nil)
 		cancel()
@@ -127,18 +128,14 @@ func (c *Coordinator) rank(exclude map[*peer]bool) []*peer {
 			peers = append(peers, p)
 		}
 	}
-	benched := map[*peer]bool{}
+	var benched map[*peer]bool
 	if c.avoiding() {
+		benched = make(map[*peer]bool, len(peers))
 		for _, p := range peers {
 			benched[p] = p.isBenched()
 		}
 	}
-	sort.SliceStable(peers, func(i, j int) bool {
-		if benched[peers[i]] != benched[peers[j]] {
-			return !benched[peers[i]]
-		}
-		return peers[i].estimate() < peers[j].estimate()
-	})
+	byEstimate(peers, benched)
 	return peers
 }
 

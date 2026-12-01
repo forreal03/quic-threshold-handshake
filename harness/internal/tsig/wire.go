@@ -39,8 +39,11 @@ const (
 
 	maxFrame       = 1 << 20
 	maxCommitBatch = 1024
-	requestHeader  = 1 + 8
-	responseHeader = 1 + 8 + 8
+	// maxFrostMessage is the longest message a FROST sign request carries;
+	// TLS 1.3 signs about 130 bytes.
+	maxFrostMessage = 1<<16 - 1
+	requestHeader   = 1 + 8
+	responseHeader  = 1 + 8 + 8
 )
 
 func writeFrame(w io.Writer, header, payload []byte) error {

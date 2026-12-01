@@ -169,6 +169,20 @@ func newPeer(id int, addr, transport string, conns int, qlogDir string) (*peer, 
 	return p, nil
 }
 
+// close closes every persistent connection of p and the UDP socket of its
+// QUIC connections.
+func (p *peer) close() {
+	p.failLinks(errors.New("tsig: coordinator closed"))
+	p.mu.Lock()
+	endpoint := p.endpoint
+	p.endpoint = nil
+	p.mu.Unlock()
+	if endpoint != nil {
+		endpoint.Close()
+		endpoint.Conn.Close()
+	}
+}
+
 // estimate is the smallest sample of the last two windows. A minimum ignores
 // the samples a retransmission or a busy signer inflated; an average would
 // let one such sample push a near signer behind a far one. Windows are

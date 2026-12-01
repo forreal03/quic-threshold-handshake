@@ -428,12 +428,19 @@ func (c *Coordinator) fillPresigns(peers []*peer, pool *ecdsaPool) error {
 // keepPresigned refills pool whenever a signature took a presignature from it
 // and it is at most half full.
 func (c *Coordinator) keepPresigned(peers []*peer, pool *ecdsaPool) {
-	for range pool.wake {
+	for {
+		select {
+		case <-pool.wake:
+		case <-c.done:
+			return
+		}
 		if len(pool.ready) > ecdsaPoolSize/2 {
 			continue
 		}
 		for c.fillPresigns(peers, pool) != nil {
-			time.Sleep(100 * time.Millisecond)
+			if !c.pause(100 * time.Millisecond) {
+				return
+			}
 		}
 	}
 }
