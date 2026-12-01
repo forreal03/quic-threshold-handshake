@@ -232,6 +232,8 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 	startReady()
 
 	var failures []error
+	// replied marks the members that answered a sign request.
+	replied := make([]bool, len(members))
 	for pending > 0 || timer != nil {
 		var ev hedgeEvent
 		select {
@@ -239,17 +241,30 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 			pending--
 		case <-timer:
 			timer = nil
+			if c.avoiding() {
+				for i := range t {
+					if !replied[i] {
+						c.noteMiss(members[i])
+					}
+				}
+			}
 			if c.spendHedge() {
 				widen()
 			}
 			continue
 		}
 		if ev.err != nil {
+			if c.avoiding() && ctx.Err() == nil {
+				c.noteMiss(members[ev.member])
+			}
 			failures = append(failures, fmt.Errorf("signer %d: %w", members[ev.member].id, ev.err))
 			if timer != nil {
 				widen() // the primary cannot finish; do not wait for the timer
 			}
 			continue
+		}
+		if c.avoiding() {
+			members[ev.member].noteAnswer()
 		}
 		if ev.sessions == nil {
 			commits[ev.member] = append(commits[ev.member], ev.commits...)
@@ -257,6 +272,7 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 			startReady()
 			continue
 		}
+		replied[ev.member] = true
 		received, err := decodeShares(ev.reply.payload, len(ev.sessions))
 		if err != nil {
 			return nil, err

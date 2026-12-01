@@ -69,6 +69,20 @@ type Options struct {
 	// policies ping the signers that have not answered after this multiple
 	// of the expected round trip. Persistent transports only.
 	NudgeDelayFactor float64
+	// AvoidMisses, when positive, benches a signer that has failed to answer
+	// in time this many requests in a row: no signature chooses it until a
+	// probe gets an answer from it. It applies to PolicyFastest and to
+	// PolicyHedge with HedgeDelayFactor, for FROST and threshold RSA. A
+	// request is late after AvoidDelayFactor times the expected response.
+	// With PolicyFastest, a threshold RSA signature asks one more signer when
+	// one is late, and a FROST signature starts over without the late signers.
+	AvoidMisses int
+	// AvoidDelayFactor is the multiple of the expected response time after
+	// which a request counts as late. Zero means 3.
+	AvoidDelayFactor float64
+	// AvoidProbe is the time between the pings a benched signer gets. Zero
+	// means 500 ms.
+	AvoidProbe time.Duration
 	// Precompute collects FROST nonce commitments or runs the
 	// message-independent ECDSA rounds ahead of time, which leaves one round
 	// trip per signature.
@@ -136,6 +150,13 @@ type Trace struct {
 	HedgeWaitNs int64 `json:"hedge_wait_ns,omitempty"`
 	// Nudged reports that at least one round pinged a silent signer.
 	Nudged bool `json:"nudged,omitempty"`
+	// Benched lists the signers AvoidMisses kept out of this signature.
+	// Retries counts the times a FROST signature started over because the
+	// signers it waited for were late; Rescued reports that a threshold RSA
+	// signature asked one more signer for that reason.
+	Benched []int `json:"benched,omitempty"`
+	Retries int   `json:"retries,omitempty"`
+	Rescued bool  `json:"rescued,omitempty"`
 }
 
 // Coordinator turns key shares on remote signers into signatures. It
@@ -206,6 +227,9 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Precompute && pub.Scheme != SchemeFrost && pub.Scheme != SchemeECDSA {
 		return nil, errors.New("tsig: precompute needs the frost or ecdsa scheme")
+	}
+	if err := validateAvoid(&opts, pub.Scheme); err != nil {
+		return nil, err
 	}
 	if opts.CommitPool == 0 {
 		opts.CommitPool = defaultCommitPool
@@ -393,6 +417,9 @@ func (c *Coordinator) SignTraced(ctx context.Context, input []byte) ([]byte, *Tr
 	}
 	start := time.Now()
 	trace.StartNs = start.UnixNano()
+	if c.avoiding() {
+		trace.Benched = c.benchedIDs()
+	}
 
 	var signature []byte
 	var err error
@@ -405,7 +432,7 @@ func (c *Coordinator) SignTraced(ctx context.Context, input []byte) ([]byte, *Tr
 		if c.opts.Policy == PolicyHedge {
 			signature, err = c.signFrostHedged(ctx, input, trace)
 		} else {
-			signature, err = c.signFrost(ctx, input, trace)
+			signature, err = c.signFrostRestarting(ctx, input, trace)
 		}
 	case SchemeECDSA:
 		signature, err = c.signECDSA(ctx, input, trace)
@@ -436,10 +463,24 @@ func (c *Coordinator) verify(input, signature []byte) error {
 	return nil
 }
 
-// nearest returns the count signers with the lowest RTT estimate.
+// nearest returns the count signers with the lowest RTT estimate. Benched
+// signers come last.
 func (c *Coordinator) nearest(count int) []*peer {
-	peers := append([]*peer(nil), c.peers...)
-	sort.SliceStable(peers, func(i, j int) bool { return peers[i].estimate() < peers[j].estimate() })
+	return c.nearestExcept(count, nil)
+}
+
+// nearestExcept is nearest without the signers in exclude, when enough are
+// left.
+func (c *Coordinator) nearestExcept(count int, exclude map[*peer]bool) []*peer {
+	if !c.avoiding() && len(exclude) == 0 {
+		peers := append([]*peer(nil), c.peers...)
+		sort.SliceStable(peers, func(i, j int) bool { return peers[i].estimate() < peers[j].estimate() })
+		return peers[:count]
+	}
+	peers := c.rank(exclude)
+	if len(peers) < count {
+		peers = c.rank(nil)
+	}
 	return peers[:count]
 }
 
@@ -472,12 +513,16 @@ func (c *Coordinator) release(p *peer) {
 }
 
 // choose returns the signers a signature will use, per the policy.
-func (c *Coordinator) choose() []*peer {
+func (c *Coordinator) choose() []*peer { return c.chooseExcept(nil) }
+
+// chooseExcept is choose without the signers in exclude, which only
+// PolicyFastest honours.
+func (c *Coordinator) chooseExcept(exclude map[*peer]bool) []*peer {
 	switch c.opts.Policy {
 	case PolicyFirst:
 		return c.peers
 	case PolicyFastest:
-		return c.nearest(c.pub.Threshold)
+		return c.nearestExcept(c.pub.Threshold, exclude)
 	case PolicyLoad:
 		return c.leastLoaded(c.pub.Threshold)
 	}
@@ -508,15 +553,21 @@ type callResult struct {
 // returns once need of them answered. Answers that arrive later are dropped.
 // A peer listed in shards is reached on that shard, the others on their next
 // connection in turn.
+//
+// With Options.AvoidMisses and need equal to the number of peers, a peer that
+// has not answered after lateAfter counts as a miss. A threshold RSA round
+// then asks the nearest signer it did not ask yet. Any other round returns a
+// stallError once every peer it still waits for is late.
 func (c *Coordinator) fanOut(
 	ctx context.Context, name string, peers []*peer, shards map[*peer]int, need int, op Op,
 	payload func(*peer) []byte, trace *Trace,
 ) ([]callResult, error) {
 	start := time.Now()
 	reserved := c.opts.Policy == PolicyLoad && op == OpRSAShare
-	results := make(chan callResult, len(peers))
+	avoid := c.avoiding() && need == len(peers)
+	results := make(chan callResult, len(peers)+len(c.peers))
 	slots := make(map[*peer]int, len(peers))
-	for _, p := range peers {
+	launch := func(p *peer) {
 		slot := p.pick()
 		if shard, ok := shards[p]; ok {
 			slot = p.slotOf(shard)
@@ -529,6 +580,9 @@ func (c *Coordinator) fanOut(
 			}
 			results <- callResult{peer: p, reply: r, err: err, call: p.record(r, elapsed)}
 		}()
+	}
+	for _, p := range peers {
+		launch(p)
 	}
 	// A request or response lost on an otherwise idle TCP connection waits
 	// for a retransmission timer of about 200 ms, and on an idle QUIC
@@ -543,6 +597,54 @@ func (c *Coordinator) fanOut(
 	answered := make(map[*peer]bool, len(peers))
 	var done []callResult
 	var failures []error
+	// lateAt is the time after which a peer counts as late; late holds the
+	// peers already counted.
+	lateAt := make(map[*peer]time.Time, len(peers))
+	late := make(map[*peer]bool, len(peers))
+	var lateTimer *time.Timer
+	var lateC <-chan time.Time
+	arm := func() {
+		var next time.Time
+		for _, p := range peers {
+			if !answered[p] && !late[p] && (next.IsZero() || lateAt[p].Before(next)) {
+				next = lateAt[p]
+			}
+		}
+		if lateTimer != nil {
+			lateTimer.Stop()
+			lateTimer, lateC = nil, nil
+		}
+		if !next.IsZero() {
+			lateTimer = time.NewTimer(time.Until(next))
+			lateC = lateTimer.C
+		}
+	}
+	if avoid {
+		for _, p := range peers {
+			lateAt[p] = start.Add(c.lateAfter(p))
+		}
+		arm()
+		defer func() {
+			if lateTimer != nil {
+				lateTimer.Stop()
+			}
+		}()
+	}
+	// stalled lists the peers the round still waits for, when all of them
+	// are late.
+	stalled := func() []*peer {
+		var waiting []*peer
+		for _, p := range peers {
+			if answered[p] {
+				continue
+			}
+			if !late[p] {
+				return nil
+			}
+			waiting = append(waiting, p)
+		}
+		return waiting
+	}
 	for len(answered) < len(peers) {
 		var result callResult
 		select {
@@ -556,18 +658,56 @@ func (c *Coordinator) fanOut(
 				}
 			}
 			continue
+		case <-lateC:
+			now := time.Now()
+			lateC = nil
+			var fresh []*peer
+			for _, p := range peers {
+				if !answered[p] && !late[p] && !now.Before(lateAt[p]) {
+					late[p] = true
+					c.noteMiss(p)
+					fresh = append(fresh, p)
+				}
+			}
+			if op == OpRSAShare {
+				for range fresh {
+					extra := c.spare(peers)
+					if extra == nil {
+						break
+					}
+					trace.Rescued = true
+					peers = append(peers, extra)
+					lateAt[extra] = now.Add(c.lateAfter(extra))
+					launch(extra)
+				}
+			} else if waiting := stalled(); waiting != nil {
+				return nil, &stallError{peers: waiting}
+			}
+			arm()
+			continue
 		}
 		answered[result.peer] = true
 		if result.err != nil {
+			if avoid && ctx.Err() == nil {
+				c.noteMiss(result.peer)
+			}
 			failures = append(failures, fmt.Errorf("signer %d: %w", result.peer.id, result.err))
 			if len(peers)-len(failures) < need {
 				return nil, fmt.Errorf("tsig: round %s: %w", name, errors.Join(failures...))
 			}
 			continue
 		}
+		if avoid {
+			result.peer.noteAnswer()
+		}
 		done = append(done, result)
 		if len(done) == need {
 			break
+		}
+		if avoid && op != OpRSAShare {
+			if waiting := stalled(); waiting != nil {
+				return nil, &stallError{peers: waiting}
+			}
 		}
 	}
 	round := Round{Name: name, WallNs: time.Since(start).Nanoseconds()}
@@ -608,8 +748,30 @@ func (c *Coordinator) signRSA(ctx context.Context, digest []byte, trace *Trace) 
 	return trsa.CombineSignShares(public, uint(c.pub.Signers), uint(c.pub.Threshold), shares, padded)
 }
 
-func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trace) ([]byte, error) {
-	peers := c.choose()
+// signFrostRestarting is signFrost; with Options.AvoidMisses it starts over
+// without the signers that stalled a round, up to maxStallRetries times. The
+// commitments of the failed attempt stay used: a nonce signs once.
+func (c *Coordinator) signFrostRestarting(ctx context.Context, message []byte, trace *Trace) ([]byte, error) {
+	var exclude map[*peer]bool
+	for attempt := 0; ; attempt++ {
+		signature, err := c.signFrost(ctx, message, trace, exclude)
+		var stall *stallError
+		if err == nil || !errors.As(err, &stall) || attempt == maxStallRetries {
+			return signature, err
+		}
+		trace.Retries++
+		trace.Rounds, trace.PoolMiss, trace.PoolMissed = nil, false, nil
+		if exclude == nil {
+			exclude = map[*peer]bool{}
+		}
+		for _, p := range stall.peers {
+			exclude[p] = true
+		}
+	}
+}
+
+func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trace, exclude map[*peer]bool) ([]byte, error) {
+	peers := c.chooseExcept(exclude)
 	list := make(frost.CommitmentList, 0, len(peers))
 	// The commitment and the sign request of a signer go to one shard.
 	shards := make(map[*peer]int, len(peers))

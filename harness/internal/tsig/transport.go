@@ -117,6 +117,11 @@ type peer struct {
 	// outstanding is the number of share requests PolicyLoad reserved on
 	// the signer and has not seen answered. Coordinator.loadMu guards it.
 	outstanding int
+	// misses is the number of requests in a row the signer failed to answer
+	// in time, and benched reports that Options.AvoidMisses made the
+	// coordinator stop choosing it. mu guards both.
+	misses  int
+	benched bool
 }
 
 // newPeer describes signer id at addr, which lists one address per process
