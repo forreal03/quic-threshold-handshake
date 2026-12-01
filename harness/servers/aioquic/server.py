@@ -46,6 +46,11 @@ class DelayedKey:
         return signature
 
 
+# Longest wait for one signature, as in the Go client (coordd.requestTimeout).
+# Without it a daemon that stops answering would hold the event loop forever.
+REQUEST_TIMEOUT_S = 30.0
+
+
 class CoorddClient:
     """Blocking client of the qth-coordd protocol over one TCP connection.
 
@@ -62,6 +67,10 @@ class CoorddClient:
     def sign(self, message: bytes) -> bytes:
         try:
             return self._round_trip(message)
+        except socket.timeout:
+            # The answer may still come; the connection is out of step.
+            self._close()
+            raise
         except OSError:
             # The daemon may have closed an idle connection; retry once on a
             # fresh one.
@@ -70,7 +79,7 @@ class CoorddClient:
 
     def _round_trip(self, message: bytes) -> bytes:
         if self._sock is None:
-            self._sock = socket.create_connection(self._address)
+            self._sock = socket.create_connection(self._address, timeout=REQUEST_TIMEOUT_S)
             self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self._next_id += 1
         request_id = self._next_id
