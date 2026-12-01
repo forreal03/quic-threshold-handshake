@@ -1,0 +1,13 @@
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/client	[no test files]
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/coordd	[no test files]
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/dealer	[no test files]
+ok  	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/netproxy	35.497s
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/server-quicgo	[no test files]
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/signbench	[no test files]
+?   	github.com/FMsongX2/quic-threshold-handshake/harness/cmd/signer	[no test files]
+ok  	github.com/FMsongX2/quic-threshold-handshake/harness/internal/coordd	0.037s
+ok  	github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig	242.588s
+
+real	4m2.804s
+user	38m4.949s
+sys	0m6.975s

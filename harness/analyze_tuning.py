@@ -34,8 +34,15 @@ def fmt(value, digits=2) -> str:
 
 
 def cells(root: Path) -> list[Path]:
-    return sorted(m.parent for m in root.rglob("meta.json") if not any(p.startswith("disturbed") for p in m.parts)
-                  and m.parent != root)
+    # disturbed<N>/은 다시 측정하려고 따로 둔 방해받은 시도이고, stopped<N>/은 중간에 멈춘 시도다. 둘 다 뺀다.
+    return sorted(m.parent for m in root.rglob("meta.json")
+                  if not any(p.startswith(("disturbed", "stopped")) for p in m.parts) and m.parent != root)
+
+
+def disturbance(cell: Path) -> dict | None:
+    """재측정 상한에 닿아 방해받음으로 남은 작업이면 그 기록을, 아니면 None을 돌려준다."""
+    mark = cell.parent / "DISTURBED.json"
+    return json.loads(mark.read_text()) if mark.exists() else None
 
 
 def load(cell: Path) -> dict | None:
@@ -133,9 +140,15 @@ def rsa_summary(rows: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------- frost
 
-def frost_rows(root: Path) -> list[dict]:
+def frost_rows(root: Path, disturbed: bool = False) -> list[dict]:
+    """깨끗한 FROST 결과의 표. disturbed가 참이면 방해받음으로 남은 작업만 따로 센다. 둘은 섞지 않는다."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
-    for c in map(load, cells(root / "frost")):
+    for cell in cells(root / "frost"):
+        mark = disturbance(cell)
+        if (mark is not None) != disturbed:
+            continue
+        c = load(cell)
+        c["mark"] = mark
         meta = c["meta"]
         groups[(c["cell"].parts[-2], meta["policy"], meta["signer_loss_pct"])].append(c)
     rows = []
@@ -156,6 +169,7 @@ def frost_rows(root: Path) -> list[dict]:
             "shares_per_sig": statistics.fmean(shares) if shares else None,
             "hedge_fired": statistics.fmean([bool(t.get("hedge_fired")) for t in traces]) if traces else None,
             "cpu_per_sig": total_cpu / total_sigs if total_sigs else None,
+            "others_worst_window_cores": max((c["mark"]["others_worst_window_cores"] for c in runs if c["mark"]), default=None),
         })
     return rows
 
@@ -237,6 +251,8 @@ def md(headers: list[str], body: list[list[str]]) -> list[str]:
 def report(root: Path, tables: Path) -> str:
     lines = []
     rsa, frost, avoid, decomp = rsa_rows(root), frost_rows(root), avoid_rows(root), decomp_rows(root)
+    frost_dist = frost_rows(root, disturbed=True)
+    write_csv(tables / "frost_disturbed_by_location.csv", frost_dist)
     write_csv(tables / "rsa_by_location.csv", rsa)
     write_csv(tables / "rsa.csv", rsa_summary(rsa))
     write_csv(tables / "frost_by_location.csv", frost)
@@ -257,6 +273,17 @@ def report(root: Path, tables: Path) -> str:
                     [[r["policy"], f"{r['loss']:g}", str(r["n"]), str(r["ok"]), fmt(r["conn_p50"]), fmt(r["conn_p99"]), fmt(r["p99_min"]),
                       fmt(r["p99_max"]), fmt(r["shares_per_sig"]), fmt(r["hedge_fired"], 3), fmt(r["cpu_per_sig"], 3)]
                      for r in frost_summary(frost)])
+    if frost:
+        lines += ["## FROST 위치별(깨끗한 값만)", "", "되풀이는 위치마다 다르다. 연결 시간은 단위가 ms다.", ""]
+        lines += md(["위치", "정책", "손실(%)", "되풀이", "연결 수", "성공", "연결 시간 중앙값", "p99", "서명당 조각 계산 수", "넓힌 비율"],
+                    [[r["location"], r["policy"], f"{r['loss']:g}", str(r["runs"]), str(r["n"]), str(r["ok"]), fmt(r["conn_p50"]),
+                      fmt(r["conn_p99"]), fmt(r["shares_per_sig"]), fmt(r["hedge_fired"], 3)] for r in frost])
+    if frost_dist:
+        lines += ["## FROST 방해받은 값(깨끗한 값과 섞지 않았다)", "",
+                  "재측정을 해도 다른 사용자의 작업이 CPU를 썼다. 마지막 시도의 5초 평균 중 가장 큰 값(코어 수)을 함께 적는다.", ""]
+        lines += md(["위치", "정책", "손실(%)", "연결 수", "성공", "연결 시간 중앙값", "p99", "서명당 조각 계산 수", "방해(코어)"],
+                    [[r["location"], r["policy"], f"{r['loss']:g}", str(r["n"]), str(r["ok"]), fmt(r["conn_p50"]), fmt(r["conn_p99"]),
+                      fmt(r["shares_per_sig"]), fmt(r["others_worst_window_cores"], 2)] for r in frost_dist])
     if avoid:
         lines += ["## 멈춘 signer 피하기", "", "측정 시작 15초 뒤에 가장 가까운 signer를 멈췄다. 사용자 위치와 되풀이는 합쳤다.", ""]
         lines += md(["옵션", "위치", "서명 방식", "정책", "멈추기 전 성공", "중앙값", "멈춘 뒤 성공", "중앙값", "p99", "마지막 실패(멈춘 뒤 초)",

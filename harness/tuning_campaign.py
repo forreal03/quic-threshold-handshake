@@ -42,7 +42,10 @@ QTH = Path(os.environ.get("QTH_ROOT", "/mnt/data8tb/jypark/qth"))
 MARKER = QTH / "MEASURING"
 BIN_DEFAULT = QTH / "bin-tuning"
 LOCATIONS = ["Southeast Asia", "Germany West Central", "Canada Central"]
-MAX_ATTEMPTS = 6
+# 방해받은 작업을 다시 측정하는 횟수의 상한이다. 시도는 처음 한 번에 이 횟수를 더한 만큼이다.
+# 상한에 닿으면 마지막 결과를 지우지 않고 DISTURBED.json을 붙여 남긴다.
+MAX_REMEASURE = 2
+DISTURBED_MARK = "DISTURBED.json"
 # 다른 측정이 이 시간보다 오래 MEASURING 파일을 두면 기다리지 않고 멈춘다.
 MAX_MARKER_WAIT_S = 5 * 3600
 
@@ -238,10 +241,17 @@ def cells_of(out: Path) -> list[Path]:
     return sorted(d for d in out.glob("*") if (d / "meta.json").exists()) if out.is_dir() else []
 
 
+def earlier_attempts(out: Path) -> int:
+    """이 작업에서 이미 방해받아 따로 둔 시도의 수. 다시 실행해도 상한을 지키려고 센다."""
+    return len(list(out.glob("disturbed*"))) if out.is_dir() else 0
+
+
 def run_job(args, job: Job, log_path: Path, children: list) -> bool:
     job.out.mkdir(parents=True, exist_ok=True)
     quiet = not args.no_quiet
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    first = earlier_attempts(job.out) + 1
+    last = 1 + args.max_remeasure
+    for attempt in range(first, max(first, last) + 1):
         waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True)) if quiet else 0.0
         started = time.time()
         env = {**os.environ, "QTH_BIN": str(args.bin), **job.env}
@@ -269,6 +279,13 @@ def run_job(args, job: Job, log_path: Path, children: list) -> bool:
             return False
         if not (quiet and report.disturbed):
             return True
+        if attempt >= last:
+            # 상한에 닿았다. 마지막 결과를 지우지 않고 방해받았다는 표시를 붙여 남긴다.
+            (job.out / DISTURBED_MARK).write_text(json.dumps({
+                "attempt": attempt, "max_remeasure": args.max_remeasure, **report.as_dict(),
+                "note": "방해받은 결과다. 깨끗한 값과 섞어 평균하지 않는다."}, ensure_ascii=False, indent=2) + "\n")
+            print(f"# {job.name} 재측정 상한에 닿았다. 마지막 결과를 방해받음으로 표시해 남긴다.", flush=True)
+            return True
         # 방해받은 결과는 지우지 않는다. disturbed<시도>/ 아래로 옮기고 다시 돌린다.
         spare = job.out / f"disturbed{attempt}"
         spare.mkdir(exist_ok=True)
@@ -291,7 +308,7 @@ def write_meta(args, jobs: list[Job]) -> None:
         "runs": args.runs, "avoid_runs": args.avoid_runs, "jobs": [j.name for j in jobs],
         "binaries": {p: sha256(args.bin / p) for p in programs if (args.bin / p).is_file()},
         "quiet": {"quiet_cores": geo_quiet.QUIET_CORES, "quiet_seconds": geo_quiet.QUIET_SECONDS,
-                  "window_s": geo_quiet.WINDOW, "disturb_cores": geo_quiet.DISTURB_CORES, "max_attempts": MAX_ATTEMPTS},
+                  "window_s": geo_quiet.WINDOW, "disturb_cores": geo_quiet.DISTURB_CORES, "max_remeasure": args.max_remeasure},
         "rsa_combos": RSA_COMBOS, "avoid_flags": AVOID_FLAGS, "delayed_hedge": DELAYED_HEDGE,
     }
     args.out.mkdir(parents=True, exist_ok=True)
@@ -310,6 +327,7 @@ def main() -> None:
     p.add_argument("--locations", nargs="+", default=LOCATIONS)
     p.add_argument("--runs", type=int, default=3, help="frost 되풀이 횟수")
     p.add_argument("--avoid-runs", type=int, default=2, help="avoid 되풀이 횟수")
+    p.add_argument("--max-remeasure", type=int, default=MAX_REMEASURE, help="방해받은 작업을 다시 측정하는 횟수의 상한")
     p.add_argument("--dry-run", action="store_true", help="명령만 찍는다")
     p.add_argument("--no-quiet", action="store_true", help="한가해질 때까지 기다리지 않고 방해도 보지 않는다")
     p.add_argument("--no-marker", action="store_true", help="MEASURING 파일을 만들지 않는다 (dry-run에서는 늘 만들지 않는다)")
