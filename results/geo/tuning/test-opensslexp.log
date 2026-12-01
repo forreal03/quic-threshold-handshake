@@ -1,0 +1,6 @@
+ok  	github.com/FMsongX2/quic-threshold-handshake/harness/internal/coordd	0.095s
+ok  	github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig	172.447s
+
+real	2m52.766s
+user	33m29.854s
+sys	0m4.721s
