@@ -21,7 +21,6 @@
 
 import argparse
 import atexit
-import gzip
 import hashlib
 import json
 import os
@@ -35,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import geo_quiet
+from cell_files import shrink
 
 EXPERIMENTS = Path(__file__).resolve().parent
 REPO = EXPERIMENTS.parent
@@ -224,18 +224,6 @@ class Marker:
 
 
 # ---------------------------------------------------------------- 실행
-
-def shrink(cell: Path) -> None:
-    """qlog를 지우고 연결 기록과 서명 기록을 gzip으로 줄인다(geo_campaign.py와 같다)."""
-    for name in ("qlog", "signer-qlog"):
-        shutil.rmtree(cell / name, ignore_errors=True)
-    for name in ("client.jsonl", "server-trace.jsonl", "sign.jsonl"):
-        path = cell / name
-        if path.exists():
-            with path.open("rb") as src, gzip.open(str(path) + ".gz", "wb") as dst:
-                shutil.copyfileobj(src, dst)
-            path.unlink()
-
 
 def cells_of(out: Path) -> list[Path]:
     return sorted(d for d in out.glob("*") if (d / "meta.json").exists()) if out.is_dir() else []

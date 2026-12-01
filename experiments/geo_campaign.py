@@ -49,7 +49,6 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
 
 import argparse
 import csv
-import gzip
 import json
 import os
 import shlex
@@ -66,6 +65,7 @@ sys.path.insert(0, str(EXPERIMENTS))
 sys.path.insert(0, str(REPO / "analysis"))
 
 import geo_quiet  # noqa: E402
+from cell_files import shrink  # noqa: E402
 import placement  # noqa: E402
 from run_sign import cell_name, parse_config  # noqa: E402
 
@@ -502,20 +502,6 @@ def cell_dirs(job: Job) -> list[Path]:
     if not job.directory.is_dir():
         return []
     return sorted(d for d in job.directory.iterdir() if (d / "meta.json").exists())
-
-
-def shrink(cell: Path, keep_qlog: bool) -> None:
-    """큰 파일을 줄인다. qlog는 연결마다 파일이 하나씩 생기고 분석에 쓰지 않으므로 지운다.
-    연결 기록과 서명 기록은 gzip으로 압축한다(analyze.py의 read_lines가 .gz를 읽는다)."""
-    if not keep_qlog:
-        for name in ("qlog", "signer-qlog"):
-            shutil.rmtree(cell / name, ignore_errors=True)
-    for name in ("client.jsonl", "server-trace.jsonl", "sign.jsonl"):
-        path = cell / name
-        if path.exists():
-            with path.open("rb") as src, gzip.open(str(path) + ".gz", "wb") as dst:
-                shutil.copyfileobj(src, dst)
-            path.unlink()
 
 
 def run_job(args, job: Job, log_path: Path) -> bool:
