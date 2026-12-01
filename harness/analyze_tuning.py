@@ -26,7 +26,7 @@ from pathlib import Path
 from analyze import percentile, read_lines
 from analyze_geo import GRACE_S, stop_time_ns
 
-RSA_ORDER = ["old-bin", "base", "noblind", "openssl", "openssl-noblind"]
+RSA_ORDER = ["old-bin", "base", "noblind", "openssl", "openssl-noblind", "vartime", "vartime-noblind"]
 
 
 def fmt(value, digits=2) -> str:
@@ -244,7 +244,7 @@ def report(root: Path, tables: Path) -> str:
     write_csv(tables / "avoid.csv", avoid)
     write_csv(tables / "decomp.csv", decomp)
     if rsa:
-        lines += ["## threshold RSA 네 조합", "", "사용자 위치별 중앙값의 평균이다. 단위는 ms다.", ""]
+        lines += ["## threshold RSA 여섯 조합", "", "사용자 위치별 중앙값의 평균이다. 단위는 ms다.", ""]
         lines += md(["조합", "위치", "연결 수", "성공", "연결 시간 중앙값", "서명 지연 중앙값", "c", "조각 계산(signer 보고)",
                      "라운드 밖(합치기, 검증)", "서명당 signer CPU", "조각당 signer CPU"],
                     [[r["combo"], str(r["locations"]), str(r["n"]), str(r["ok"]), fmt(r["conn_p50"]), fmt(r["sign_p50"]), fmt(r["c"]),

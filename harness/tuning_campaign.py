@@ -7,7 +7,7 @@
 0.8코어를 넘으면 방해받았다고 보고 그 결과를 따로 두고 다시 돌린다.
 
 측정 묶음:
-  rsa     threshold RSA 네 조합(기준, 블라인딩 끔, 빠른 거듭제곱, 둘 다). E1의 쪼갬 조건, 조건마다 200회.
+  rsa     threshold RSA 여섯 조합. E1의 쪼갬 조건, 조건마다 200회.
   frost   FROST 세 정책(fastest, hedge4, hedge4d1.5)을 손실 0·1·2%로. E3의 조건, 1,000회씩 되풀이.
   avoid   멈춘 signer 피하기를 켠 것과 끈 것. E5의 조건: 측정 시작 15초 뒤에 가장 가까운 signer를 멈춘다.
   decomp  signer 왕복 0 ms에서 서명 한 번의 시간 분해(sign bench).
@@ -46,14 +46,16 @@ MAX_ATTEMPTS = 6
 # 다른 측정이 이 시간보다 오래 MEASURING 파일을 두면 기다리지 않고 멈춘다.
 MAX_MARKER_WAIT_S = 5 * 3600
 
-# 블라인딩과 거듭제곱 엔진의 네 조합. signer에 주는 옵션이다.
+# 블라인딩 켬·끔과 거듭제곱 엔진 셋(go, openssl 상수 시간, openssl-vartime)의 여섯 조합. signer에 주는 옵션이다.
 RSA_COMBOS = {
     "base": "",
     "noblind": "-rsa-blinding=false",
     "openssl": "-rsa-exp openssl",
     "openssl-noblind": "-rsa-exp openssl -rsa-blinding=false",
+    "vartime": "-rsa-exp openssl-vartime",
+    "vartime-noblind": "-rsa-exp openssl-vartime -rsa-blinding=false",
 }
-AVOID_FLAGS = "-avoid-misses 2"
+AVOID_FLAGS = "-avoid-misses 2 -avoid-delay-factor 3.0"
 DELAYED_HEDGE = "hedge4d1.5"
 
 
@@ -176,7 +178,7 @@ def plan(args, scratch: Path) -> list[Job]:
                     **common))
     if "decomp" in args.parts:
         cond = e1[locations[0]]
-        for name, flags in (("base", ""), ("openssl-noblind", RSA_COMBOS["openssl-noblind"])):
+        for name, flags in tuple(RSA_COMBOS.items()):
             jobs.append(bench_job(f"decomp rsa {name}", args.out / "decomp" / f"rsa-{name}", cond, "rsa:3:9", "fastest", 500, flags))
         jobs.append(bench_job("decomp frost", args.out / "decomp" / "frost", cond, "frost:3:9:pre", "fastest", 500, ""))
     return jobs
