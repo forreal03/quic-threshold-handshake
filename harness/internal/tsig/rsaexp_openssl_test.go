@@ -22,3 +22,17 @@ func TestOpenSSLRSASignaturesVerifyWithStandardLibrary(t *testing.T) {
 		}
 	}
 }
+
+func init() {
+	for _, v := range []struct {
+		name string
+		opts SignerOptions
+	}{
+		{"openssl-blinded", SignerOptions{RSAExp: RSAExpOpenSSL}},
+		{"openssl-unblinded", SignerOptions{RSAExp: RSAExpOpenSSL, NoBlinding: true}},
+		{"openssl-vartime-blinded", SignerOptions{RSAExp: RSAExpOpenSSLVarTime}},
+		{"openssl-vartime-unblinded", SignerOptions{RSAExp: RSAExpOpenSSLVarTime, NoBlinding: true}},
+	} {
+		rsaBenchVariants = append(rsaBenchVariants, v)
+	}
+}
