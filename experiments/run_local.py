@@ -479,7 +479,7 @@ class Signers:
         if not quic and loss > 0:
             raise SystemExit(f"transport {transport} runs over TCP, where the relay cannot drop packets; use --losses 0")
         self.quic = quic
-        available = args.signer_cpu_list.split(",")
+        available = [str(c) for c in parse_cpus(args.signer_cpu_list)]
         if len(rtts) * args.signer_cpus > len(available):
             raise SystemExit(f"{len(rtts)} signers with {args.signer_cpus} CPUs each need more than {len(available)} CPUs")
         tls = transport.startswith("tls")
@@ -738,7 +738,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rate", type=float, default=0, help="handshakes started per second regardless of completions; replaces waves (handshake mode)")
     p.add_argument("--events", default="", help="signer changes while the client runs: AT:ACTION:SIGNER[:VALUE] separated by semicolons; ACTION is stop, pause, unpause, rtt (ms) or loss (percent) (handshake mode)")
     p.add_argument("--signer-cpus", type=int, default=1, help="CPU cores per signer")
-    p.add_argument("--signer-cpu-list", default="", help=f"CPUs handed to the signers in order, comma separated; default {SIGNER_CPUS}")
+    p.add_argument("--signer-cpu-list", default="", help=f"CPUs handed to the signers in order, comma separated, ranges such as 0-3 allowed; default {SIGNER_CPUS}")
     p.add_argument("--signer-jitter-pct", type=float, default=0, help="not supported by the relay; must be 0")
     p.add_argument("--server-cpus", default=SERVER_CPUS)
     p.add_argument("--client-cpus", default="", help=f"default {CLIENT_CPUS}; with --conc of {CLIENT_WIDE_CONC} or more every core the other roles leave free")
