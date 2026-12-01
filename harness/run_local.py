@@ -41,6 +41,7 @@ import json
 import os
 import random
 import re
+import shlex
 import signal
 import socket
 import subprocess
@@ -489,7 +490,9 @@ class Signers:
             proc = group.start(
                 f"signer-{i}",
                 [BIN / "qth-signer", "-share", keys / f"share-{i}.json", "-listen", f"{HOST}:{port}",
-                 "-tls-listen", f"{HOST}:{tls_port}", "-quic-listen", f"{HOST}:{port}"],
+                 "-tls-listen", f"{HOST}:{tls_port}", "-quic-listen", f"{HOST}:{port}",
+                 *shlex.split(args.signer_flags),
+                 *(["-cpu-out", cell / "signers" / f"signer-{i}.cpu.json"] if args.signer_cpu_out else [])],
                 cpus, cell / "signers" / f"signer-{i}.log",
             )
             self.procs.append(proc)
@@ -532,7 +535,17 @@ class Signers:
 def local_meta(args, config, policy, transport, rtts, loss) -> dict:
     meta = base_meta(args, config, policy, transport, rtts, loss)
     meta.update(link="netproxy", netproxy_cpus=args.proxy_cpus, netproxy_seed=args.seed)
+    if args.signer_flags or args.coordinator_flags:
+        meta.update(signer_flags=args.signer_flags, coordinator_flags=args.coordinator_flags)
     return meta
+
+
+def collect_signer_cpu(cell: Path, meta: dict) -> None:
+    """Puts the CPU time and request count each signer wrote when it was
+    stopped into the meta of the cell (--signer-cpu-out)."""
+    files = sorted((cell / "signers").glob("signer-*.cpu.json"))
+    if files:
+        meta["signer_cpu"] = {f.name.removesuffix(".cpu.json"): json.loads(f.read_text()) for f in files}
 
 
 def server_roles(args, client_cpus: str) -> dict[str, str]:
@@ -555,12 +568,14 @@ def run_bench(args, out: Path, config: dict, policy: str, transport: str, rtt_sp
         command = [
             BIN / "qth-signbench", "-public", keys / "public.json", "-signers", ",".join(signers.addresses), "-n", args.n,
             "-out", cell / "sign.jsonl", *coordinator_flags(config, policy, transport), *signer_qlog_flags(args, cell),
+            *shlex.split(args.coordinator_flags),
         ]
         bench = group.start("signbench", command, args.server_cpus, cell / "bench.log")
         code = wait_exit(bench, args.cell_timeout)
         meta["netproxy"] = signers.finish()
     finally:
         group.stop_all()
+    collect_signer_cpu(cell, meta)
     finish(cell, meta, code)
 
 
@@ -596,7 +611,7 @@ def run_handshake(args, out: Path, config: dict, policy: str, transport: str, rt
         coordinator = [
             "-threshold-public", keys / "public.json", "-signers", ",".join(signers.addresses),
             "-trace-out", cell / "server-trace.jsonl", *coordinator_flags(config, policy, transport),
-            *signer_qlog_flags(args, cell),
+            *signer_qlog_flags(args, cell), *shlex.split(args.coordinator_flags),
         ]
         cert = str(keys / "cert.pem")
         if daemon_server is None:
@@ -638,6 +653,7 @@ def run_handshake(args, out: Path, config: dict, policy: str, transport: str, rt
         meta["netproxy"] = {"client": finish_proxy(client_relay), **signers.finish()}
     finally:
         group.stop_all()
+    collect_signer_cpu(cell, meta)
     finish(cell, meta, code)
 
 
@@ -731,6 +747,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--signer-qlog", action="store_true", help="write qlog files of the QUIC signer connections")
     p.add_argument("--server", default="quic-go", choices=sorted(SIGN_SERVERS), help="front server (handshake mode)")
     p.add_argument("--client", default="quic-go", choices=sorted(CLIENTS), help="client (handshake mode)")
+    p.add_argument("--signer-flags", default="", help='extra flags of every qth-signer, e.g. "-rsa-blinding=false -rsa-exp openssl"')
+    p.add_argument("--coordinator-flags", default="", help='extra flags of the coordinator, e.g. "-avoid-misses 2"; one --out per flag set, since cell names do not carry them')
+    p.add_argument("--signer-cpu-out", action="store_true", help="each signer writes its CPU time and request count when stopped, and the meta of the cell keeps them (needs a qth-signer that has -cpu-out)")
     add_local_options(p)
     p.set_defaults(func=sign)
     return parser
