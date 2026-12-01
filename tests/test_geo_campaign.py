@@ -22,7 +22,7 @@ def make_args(out: Path, experiment="E1", **overrides) -> Namespace:
         experiment=experiment, rtt_csv=geo_campaign.DEFAULT_CSV, out=out, locations=None, impls="quic-go", configs=None,
         ts=None, replicas=None, key=None, n=None, repeats=None, losses=None, spares=None, concs=None, l=20.0, same=2.0,
         client="quic-go", server_cpus="4,5", client_cpus="6,7", signer_cpu_list="0,1,2,3", signer_cpus=1,
-        python="python3", dry_run=True, no_quiet=True, keep_qlog=False, runner="docker", cert_kinds="p256,ed25519,rsa", rate=None, stop_at=None, signer_counts=None, subset_ts="2,3",
+        python="python3", dry_run=True, no_quiet=True, keep_qlog=False, runner="docker", cert_kinds="p256,ed25519,rsa", rate=None, stop_at=None, signer_counts=None, subset_ts="2,3", schemes=None,
     )
     values.update(overrides)
     return Namespace(**values)
@@ -472,3 +472,26 @@ class RunJob(unittest.TestCase):
         self.assertTrue((cell / "meta.json").exists())
         self.assertFalse((job.directory / geo_campaign.DISTURBED_MARK).exists())
         self.assertEqual(len(self.log()), 2)
+
+
+class Supplements(Plan):
+    def test_e1_with_a_spare_signer_measures_frost_hedge_only(self):
+        jobs = [j for j in self.jobs(locations="East US", spares="1", configs="split")]
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(option(jobs[0].argv, "--configs"), "frost:3:9:pre")
+        self.assertEqual(option(jobs[0].argv, "--policies"), "hedge4")
+        self.assertEqual(jobs[0].rows[0]["policy"], "hedge4")
+
+    def test_e1_default_is_unchanged(self):
+        job = self.jobs(locations="East US", configs="split")[0]
+        self.assertEqual(option(job.argv, "--configs"), "frost:3:9:pre,rsa:3:9")
+        self.assertEqual(option(job.argv, "--policies"), "fastest")
+
+    def test_schemes_option_and_l(self):
+        jobs = self.jobs(locations="Southeast Asia", configs="plain,split", schemes="frost", l=50.0)
+        split = next(j for j in jobs if j.config == "split")
+        self.assertEqual(option(split.argv, "--configs"), "frost:3:9:pre")
+        self.assertEqual(option(split.argv, "--client-rtt"), "50")
+        self.assertEqual(split.rows[0]["predicted_ms"], 50 + 72.0)
+        plain = next(j for j in jobs if j.config == "plain")
+        self.assertEqual(option(plain.argv, "--rtts"), "272.5")

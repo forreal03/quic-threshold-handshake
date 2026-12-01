@@ -1,0 +1,91 @@
+{
+  "scheme": "frost",
+  "t": 3,
+  "n": 9,
+  "precompute": true,
+  "policy": "hedge4",
+  "transport": "quic4",
+  "signer_rtts_ms": [
+    72.0,
+    129.5,
+    76.5,
+    2.0,
+    26.5,
+    19.5,
+    226.0,
+    239.0,
+    176.0
+  ],
+  "signer_loss_pct": 0.0,
+  "signer_cpus": 1,
+  "signer_cpu_list": "0,1,2,3,8,9,10,11,12",
+  "signer_jitter_pct": 0,
+  "started_unix": 1796157131.2731204,
+  "loadavg_before": [
+    2.47216796875,
+    2.3193359375,
+    2.1318359375
+  ],
+  "link": "netproxy",
+  "netproxy_cpus": "13,14,15",
+  "netproxy_seed": 1,
+  "client_rtt_ms": 20.0,
+  "client_loss_pct": 0,
+  "concurrency": 1,
+  "rate": 0,
+  "server_cpus": "4,5",
+  "client_cpus": "6,7",
+  "events": "",
+  "server": "quic-go",
+  "client": "quic-go",
+  "client_started_unix": 1796157138.3258889,
+  "netproxy": {
+    "client": {
+      "delivered": 1334,
+      "dropped": 0
+    },
+    "signer-1": {
+      "delivered": 1845,
+      "dropped": 0
+    },
+    "signer-2": {
+      "delivered": 158,
+      "dropped": 0
+    },
+    "signer-3": {
+      "delivered": 160,
+      "dropped": 0
+    },
+    "signer-4": {
+      "delivered": 1245,
+      "dropped": 0
+    },
+    "signer-5": {
+      "delivered": 1237,
+      "dropped": 0
+    },
+    "signer-6": {
+      "delivered": 1229,
+      "dropped": 0
+    },
+    "signer-7": {
+      "delivered": 186,
+      "dropped": 0
+    },
+    "signer-8": {
+      "delivered": 190,
+      "dropped": 0
+    },
+    "signer-9": {
+      "delivered": 160,
+      "dropped": 0
+    }
+  },
+  "exit_code": 0,
+  "duration_s": 37.685789585113525,
+  "loadavg_after": [
+    2.37646484375,
+    2.31396484375,
+    2.13623046875
+  ]
+}

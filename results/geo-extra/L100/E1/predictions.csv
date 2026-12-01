@@ -1,0 +1,7 @@
+exp,cell,config,impl,location,scheme,t,n,k,key_places,policy,loss_pct,conc,rep,client_rtt_ms,signer_rtts_ms,predicted_ms,stop_at_s,stopped,predicted_after_ms,expect_after
+E1,plain_ed25519/quic-go/canada-central/quic-go_rtt100_loss0_d0_c1,plain,quic-go,Canada Central,ed25519,,,,Canada Central,,0,1,1,100.0,,100.000,,,,
+E1,plain_ed25519/quic-go/germany-west-central/quic-go_rtt197_loss0_d0_c1,plain,quic-go,Germany West Central,ed25519,,,,Canada Central,,0,1,1,197.0,,197.000,,,,
+E1,plain_ed25519/quic-go/southeast-asia/quic-go_rtt322.5_loss0_d0_c1,plain,quic-go,Southeast Asia,ed25519,,,,Canada Central,,0,1,1,322.5,,322.500,,,,
+E1,split_t3/quic-go/canada-central/frost-pre_t3n9_fastest_quic4_rtt18-64-2-76.5-97-89-160.5-182-222.5_loss0,split,quic-go,Canada Central,frost-pre,3,9,,9곳,fastest,0.0,1,1,100.0,18/64/2/76.5/97/89/160.5/182/222.5,164.000,,,,
+E1,split_t3/quic-go/germany-west-central/frost-pre_t3n9_fastest_quic4_rtt94-154.5-97-26.5-2-12-235.5-239.5-166.5_loss0,split,quic-go,Germany West Central,frost-pre,3,9,,9곳,fastest,0.0,1,1,100.0,94/154.5/97/26.5/2/12/235.5/239.5/166.5,126.500,,,,
+E1,split_t3/quic-go/southeast-asia/frost-pre_t3n9_fastest_quic4_rtt224-162.5-222.5-176-166.5-162-72-68-2_loss0,split,quic-go,Southeast Asia,frost-pre,3,9,,9곳,fastest,0.0,1,1,100.0,224/162.5/222.5/176/166.5/162/72/68/2,172.000,,,,

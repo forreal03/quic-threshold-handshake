@@ -363,8 +363,13 @@ def build_plan(args) -> list[Job]:
                                     if any(s for s in spares):
                                         policies.append("first")
                                 elif exp != "E3":
-                                    tokens.append(("rsa", f"rsa:{t}:{n_sig}"))
-                                    policies = ["fastest"]
+                                    if spares == [0]:
+                                        tokens.append(("rsa", f"rsa:{t}:{n_sig}"))
+                                        policies = ["fastest"]
+                                    # 여유 signer를 준 E1은 frost만 잰다. threshold RSA의 여유 정책(first)은 E5에서만 쓴다.
+                                if args.schemes:
+                                    wanted = args.schemes.split(",")
+                                    tokens = [tk for tk in tokens if tk[1].split(":")[0] in wanted]
                                 stop = None
                                 if exp == "E5":
                                     # 사용자에게 가장 가까운 signer를 멈춘다. 멈춘 뒤 t번째로 가까운 곳을 예측한다.
@@ -454,6 +459,7 @@ def main() -> None:
                         help="한가한지 기다리지 않고 방해도 세지 않는다. 시험용이다")
     parser.add_argument("--sg-docker", action="store_true",
                         help="명령을 `sg docker -c`로 감싸 돌린다. docker 그룹이 현재 셸에 반영되지 않았을 때 쓴다")
+    parser.add_argument("--schemes", help="쪼갬에서 잴 서명 방식(frost, rsa 중 쉼표로 구분). 없으면 실험의 기본값")
     parser.add_argument("--keep-qlog", action="store_true", help="qlog를 지우지 않는다")
     parser.add_argument("--max-wait", type=float, default=MAX_WAIT_S, dest="max_wait",
                         help="조건을 시작하기 전에 한가해지기를 기다리는 시간의 상한(초). 기본값 6시간")
