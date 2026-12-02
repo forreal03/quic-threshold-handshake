@@ -189,9 +189,15 @@ def frost_summary(rows: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------- avoid
 
-def avoid_rows(root: Path) -> list[dict]:
+def avoid_rows(root: Path, disturbed: bool = False) -> list[dict]:
+    """멈춘 signer 피하기의 표. disturbed가 참이면 방해받음으로 남은 작업만 센다. 둘은 섞지 않는다."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
-    for c in map(load, cells(root / "avoid")):
+    for cell in cells(root / "avoid"):
+        mark = disturbance(cell)
+        if (mark is not None) != disturbed:
+            continue
+        c = load(cell)
+        c["mark"] = mark
         meta = c["meta"]
         state, location = c["cell"].parts[-4], c["cell"].parts[-2]
         groups[(state, location, meta["scheme"], meta["policy"])].append(c)
@@ -215,7 +221,8 @@ def avoid_rows(root: Path) -> list[dict]:
             ok = [r["t_hs_ms"] for r in part if r["ok"]]
             row.update({f"{name}_n": len(part), f"{name}_ok": len(ok), f"{name}_p50": med(ok),
                         f"{name}_p99": percentile(ok, 99) if ok else None})
-        row.update(last_failure_s=med(last_failure), rescued=rescued, retries=retried)
+        row.update(last_failure_s=med(last_failure), rescued=rescued, retries=retried,
+                   others_worst_window_cores=max((c["mark"]["others_worst_window_cores"] for c in runs if c["mark"]), default=None))
         rows.append(row)
     return rows
 
@@ -252,6 +259,8 @@ def report(root: Path, tables: Path) -> str:
     lines = []
     rsa, frost, avoid, decomp = rsa_rows(root), frost_rows(root), avoid_rows(root), decomp_rows(root)
     frost_dist = frost_rows(root, disturbed=True)
+    avoid_dist = avoid_rows(root, disturbed=True)
+    write_csv(tables / "avoid_disturbed.csv", avoid_dist)
     write_csv(tables / "frost_disturbed_by_location.csv", frost_dist)
     write_csv(tables / "rsa_by_location.csv", rsa)
     write_csv(tables / "rsa.csv", rsa_summary(rsa))
@@ -285,12 +294,19 @@ def report(root: Path, tables: Path) -> str:
                     [[r["location"], r["policy"], f"{r['loss']:g}", str(r["n"]), str(r["ok"]), fmt(r["conn_p50"]), fmt(r["conn_p99"]),
                       fmt(r["shares_per_sig"]), fmt(r["others_worst_window_cores"], 2)] for r in frost_dist])
     if avoid:
-        lines += ["## 멈춘 signer 피하기", "", "측정 시작 15초 뒤에 가장 가까운 signer를 멈췄다. 사용자 위치와 되풀이는 합쳤다.", ""]
+        lines += ["## 멈춘 signer 피하기(깨끗한 값만)", "", "측정 시작 15초 뒤에 가장 가까운 signer를 멈췄다. 같은 위치의 되풀이는 합쳤다. 옵션 on과 off는 같은 되풀이가 모두 깨끗할 때만 짝이 맞는다.", ""]
         lines += md(["옵션", "위치", "서명 방식", "정책", "멈추기 전 성공", "중앙값", "멈춘 뒤 성공", "중앙값", "p99", "마지막 실패(멈춘 뒤 초)",
                      "구제", "다시 시작"],
                     [[r["state"], r["location"], r["scheme"], r["policy"], f"{r['before_ok']}/{r['before_n']}", fmt(r["before_p50"], 1),
                       f"{r['after_ok']}/{r['after_n']}", fmt(r["after_p50"], 1), fmt(r["after_p99"], 1), fmt(r["last_failure_s"], 1),
                       str(r["rescued"]), str(r["retries"])] for r in avoid])
+    if avoid_dist:
+        lines += ["## 멈춘 signer 피하기: 방해받은 값(깨끗한 값과 섞지 않았다)", "",
+                  "재측정 상한에 닿아 방해받음으로 남은 작업이다. 방해(코어)는 마지막 시도의 5초 평균 중 가장 큰 값이다.", ""]
+        lines += md(["옵션", "위치", "서명 방식", "정책", "되풀이", "멈추기 전 성공", "중앙값", "멈춘 뒤 성공", "중앙값", "p99", "구제", "다시 시작", "방해(코어)"],
+                    [[r["state"], r["location"], r["scheme"], r["policy"], str(r["runs"]), f"{r['before_ok']}/{r['before_n']}",
+                      fmt(r["before_p50"], 1), f"{r['after_ok']}/{r['after_n']}", fmt(r["after_p50"], 1), fmt(r["after_p99"], 1),
+                      str(r["rescued"]), str(r["retries"]), fmt(r["others_worst_window_cores"], 2)] for r in avoid_dist])
     if decomp:
         lines += ["## signer 왕복 0 ms에서의 시간 분해", ""]
         lines += md(["조건", "서명 수", "서명 지연 중앙값", "라운드 밖", "조각 계산", "가장 늦은 응답의 왕복", "그 응답의 계산", "전송(왕복-계산)"],

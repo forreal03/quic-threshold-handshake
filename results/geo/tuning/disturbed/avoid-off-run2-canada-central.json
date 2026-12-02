@@ -1,0 +1,13 @@
+{
+  "attempt": 3,
+  "max_remeasure": 2,
+  "seconds": 240,
+  "others_mean_cores": 1.579,
+  "others_max_cores": 28.52,
+  "others_worst_window_cores": 28.136,
+  "disturbed": true,
+  "top_process": "python",
+  "window_s": 5,
+  "threshold_cores": 0.8,
+  "note": "방해받은 결과다. 깨끗한 값과 섞어 평균하지 않는다."
+}
