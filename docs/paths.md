@@ -69,7 +69,7 @@
 | `docs/results-phase2-ecdsa.md`, `results-phase2-environment.md`, `results-phase2-implementations.md`, `results-phase2-signer.md` | `archive/docs/` 같은 이름 |
 | `docs/results-phase3-adaptive.md`, `-connections`, `-cores`, `-hedging`, `-load`, `-optimization`, `-repeat`, `-robustness`, `-scaling`, `-signer-transport` | `archive/docs/` 같은 이름 |
 
-`SCRIPT.md`는 맨 위에 그대로 두었고 내용도 고치지 않았다. 그 안의 링크 `docs/legacy-script.md`는 `archive/docs/legacy-script.md`로 바꿔야 한다. 발표 자료나 질의응답 문서가 `docs/results-phase3-*.md`를 근거로 적고 있으면 `archive/docs/results-phase3-*.md`로 읽는다.
+`SCRIPT.md`는 맨 위에 그대로 두었다. 그 안의 링크 `docs/legacy-script.md`는 발표 뒤에 `archive/docs/legacy-script.md`로 고쳤다. 발표 자료나 질의응답 문서가 `docs/results-phase3-*.md`를 근거로 적고 있으면 `archive/docs/results-phase3-*.md`로 읽는다.
 
 ## 다른 브랜치의 커밋을 옮겨 오기
 

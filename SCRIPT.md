@@ -117,4 +117,4 @@ QUIC은 TCP 대신 UDP 위에서 동작하는 전송 프로토콜이고, HTTP/3�
 
 ## 이전 대본
 
-이전 단계의 10분 대본은 [docs/legacy-script.md](docs/legacy-script.md)로 옮겼다.
+이전 단계의 10분 대본은 [archive/docs/legacy-script.md](archive/docs/legacy-script.md)로 옮겼다.
